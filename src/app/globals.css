@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #0b0e14;
+  --bg-card: #121722;
+  --bg-card-hover: #161d2b;
+  --border-subtle: #1e2638;
+  --text-primary: #e6edf7;
+  --text-muted: #8b9bb4;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background-color: #0b0e14;
+  color: #e6edf7;
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0e14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e2638;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2c3752;
+}
+
+/* Tactile dark range slider */
+input[type="range"].cockpit-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #1e2638;
+  outline: none;
+}
+
+input[type="range"].cockpit-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  border: 2px solid #0b0e14;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+}
+
+input[type="range"].cockpit-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  border: 2px solid #0b0e14;
+  cursor: pointer;
 }
