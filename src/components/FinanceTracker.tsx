@@ -98,10 +98,10 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
   );
 
   return (
-    <section className="rounded-2xl border border-[#1E2638] bg-[#121722] p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+    <section className="rounded-2xl border border-white/[0.06] bg-[#121722] p-5 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
             <Wallet className="h-4.5 w-4.5" />
           </div>
           <div>
@@ -114,7 +114,7 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
         {nextMilestone && (
-          <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-medium text-emerald-300">
+          <span className="rounded-full bg-emerald-500/10 px-3 py-1 font-mono text-xs font-medium tabular-nums text-emerald-300">
             Reste {formatCurrencyEUR(Math.max(0, nextMilestone.target - metrics.totalSaved))} →{" "}
             {nextMilestone.label}
           </span>
@@ -122,21 +122,21 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* KPI Row */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <p className="text-xs font-medium text-[#8B9BB4]">Total épargné / Solde</p>
-          <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-emerald-400">
+          <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight tabular-nums text-emerald-400">
             {formatCurrencyEUR(metrics.totalSaved)}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#8B9BB4]">
+          <p className="mt-1 text-[11px] tabular-nums text-[#8B9BB4]">
             Base initiale : {formatCurrencyEUR(data.settings.finance_initial_balance)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <p className="text-xs font-medium text-[#8B9BB4]">Taux d&apos;épargne (mois)</p>
           <p
-            className={`mt-1 font-mono text-2xl font-bold tracking-tight ${
+            className={`mt-1.5 font-mono text-2xl font-bold tracking-tight tabular-nums ${
               metrics.savingsRate === null
                 ? "text-slate-400"
                 : metrics.savingsRate >= 25
@@ -148,39 +148,39 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
           >
             {metrics.savingsRate !== null ? `${metrics.savingsRate} %` : "—"}
           </p>
-          <p className="mt-0.5 font-mono text-[11px] text-[#8B9BB4]">
+          <p className="mt-1 font-mono text-[11px] tabular-nums text-[#8B9BB4]">
             +{formatCurrencyEUR(metrics.monthIncome)} / -{formatCurrencyEUR(metrics.monthExpense)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <p className="text-xs font-medium text-[#8B9BB4]">Flux net du mois</p>
           <p
-            className={`mt-1 font-mono text-2xl font-bold tracking-tight ${
+            className={`mt-1.5 font-mono text-2xl font-bold tracking-tight tabular-nums ${
               metrics.monthNet >= 0 ? "text-slate-100" : "text-rose-400"
             }`}
           >
             {metrics.monthNet >= 0 ? "+" : ""}
             {formatCurrencyEUR(metrics.monthNet)}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#8B9BB4]">
+          <p className="mt-1 text-[11px] tabular-nums text-[#8B9BB4]">
             {data.transactions.length} mouvement(s) enregistrés
           </p>
         </div>
       </div>
 
       {/* Milestone Gauge */}
-      <div className="mt-4 rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
-        <div className="mb-2 flex items-center justify-between text-xs">
+      <div className="mt-5 rounded-xl bg-white/[0.025] p-4">
+        <div className="mb-2.5 flex items-center justify-between text-xs">
           <span className="font-medium text-slate-200">Jauge des paliers</span>
-          <span className="font-mono text-[#8B9BB4]">
+          <span className="font-mono tabular-nums text-[#8B9BB4]">
             {Math.round(overallProgressPct)} % de {formatCurrencyEUR(maxTarget)}
           </span>
         </div>
 
-        <div className="relative h-3 w-full overflow-hidden rounded-full bg-[#1E2638]">
+        <div className="relative h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-cyan-400 transition-all duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500"
             style={{ width: `${overallProgressPct}%` }}
           />
           {sortedMilestones.map((m) => {
@@ -195,17 +195,17 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
           })}
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {sortedMilestones.map((m) => {
             const reached = metrics.totalSaved >= m.target;
             const pct = Math.min(100, Math.max(0, Math.round((metrics.totalSaved / m.target) * 100)));
             return (
               <div
                 key={m.id}
-                className={`flex items-center justify-between rounded-lg border px-2.5 py-2 text-xs ${
+                className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-xs ${
                   reached
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                    : "border-[#1E2638] bg-[#121722] text-[#8B9BB4]"
+                    ? "bg-emerald-500/12 text-emerald-200"
+                    : "bg-[#0B0E14]/60 text-[#8B9BB4]"
                 }`}
               >
                 <div className="flex items-center gap-1.5">
@@ -216,7 +216,7 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
                   />
                   <span className="font-medium">{m.label}</span>
                 </div>
-                <span className="font-mono font-semibold text-slate-200">
+                <span className="font-mono font-semibold tabular-nums text-slate-200">
                   {formatCurrencyEUR(m.target)}{" "}
                   <span className="text-[10px] text-[#8B9BB4]">({pct}%)</span>
                 </span>
@@ -229,17 +229,17 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
       {/* Quick Transaction Form */}
       <form
         onSubmit={handleSubmit}
-        className="mt-4 rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5"
+        className="mt-5 rounded-xl bg-white/[0.025] p-4"
       >
-        <div className="mb-2.5 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#8B9BB4]">
             Saisie rapide d&apos;un mouvement
           </span>
-          <div className="inline-flex rounded-lg border border-[#1E2638] bg-[#121722] p-0.5">
+          <div className="inline-flex rounded-xl bg-[#0B0E14] p-0.5">
             <button
               type="button"
               onClick={() => handleTypeSwitch("income")}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold transition ${
                 txType === "income"
                   ? "bg-emerald-500/20 text-emerald-300"
                   : "text-[#8B9BB4] hover:text-slate-200"
@@ -251,7 +251,7 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
             <button
               type="button"
               onClick={() => handleTypeSwitch("expense")}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold transition ${
                 txType === "expense"
                   ? "bg-rose-500/20 text-rose-300"
                   : "text-[#8B9BB4] hover:text-slate-200"
@@ -263,7 +263,7 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-12">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12">
           <input
             type="number"
             min="0.01"
@@ -272,12 +272,12 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="Montant €"
-            className="col-span-1 rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 font-mono text-sm text-slate-100 placeholder-[#8B9BB4]/60 outline-none focus:border-emerald-500/60 sm:col-span-2"
+            className="col-span-1 rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 font-mono text-sm tabular-nums text-slate-100 placeholder-[#8B9BB4]/60 outline-none focus:border-emerald-500/60 sm:col-span-2"
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="col-span-1 rounded-lg border border-[#1E2638] bg-[#121722] px-2.5 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500/60 sm:col-span-3"
+            className="col-span-1 rounded-xl border border-white/[0.06] bg-[#0B0E14] px-2.5 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500/60 sm:col-span-3"
           >
             {(txType === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
               <option key={c} value={c}>
@@ -289,18 +289,18 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
             type="date"
             value={effectiveDate}
             onChange={(e) => setDate(e.target.value)}
-            className="col-span-1 rounded-lg border border-[#1E2638] bg-[#121722] px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-emerald-500/60 sm:col-span-2"
+            className="col-span-1 rounded-xl border border-white/[0.06] bg-[#0B0E14] px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-emerald-500/60 sm:col-span-2"
           />
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Note courte..."
-            className="col-span-1 rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/60 outline-none focus:border-emerald-500/60 sm:col-span-3"
+            className="col-span-1 rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/60 outline-none focus:border-emerald-500/60 sm:col-span-3"
           />
           <button
             type="submit"
-            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-[#0B0E14] transition hover:bg-emerald-400 sm:col-span-2"
+            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-semibold text-[#0B0E14] transition hover:bg-emerald-400 sm:col-span-2"
           >
             <Plus className="h-4 w-4" />
             <span>Ajouter</span>
@@ -309,13 +309,13 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
       </form>
 
       {/* Weekly Evolution Chart & Recent List */}
-      <div className={`mt-4 grid grid-cols-1 gap-4 ${compact ? "" : "lg:grid-cols-12"}`}>
+      <div className={`mt-5 grid grid-cols-1 gap-5 ${compact ? "" : "lg:grid-cols-12"}`}>
         <div
-          className={`rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5 ${
+          className={`rounded-xl bg-white/[0.025] p-4 ${
             compact ? "" : "lg:col-span-7"
           }`}
         >
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-3 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200">
               <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
               Évolution hebdomadaire (12 dernières semaines)
@@ -351,8 +351,8 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#121722",
-                    borderColor: "#1E2638",
-                    borderRadius: "10px",
+                    borderColor: "rgba(255,255,255,0.08)",
+                    borderRadius: "12px",
                     fontSize: "12px",
                     color: "#E6EDF7",
                   }}
@@ -375,11 +375,11 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div
-          className={`rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5 ${
+          className={`rounded-xl bg-white/[0.025] p-4 ${
             compact ? "" : "lg:col-span-5"
           }`}
         >
-          <p className="mb-2 text-xs font-medium text-slate-200">
+          <p className="mb-3 text-xs font-medium text-slate-200">
             Mouvements récents
           </p>
           {recentTx.length === 0 ? (
@@ -387,16 +387,16 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
               Aucun mouvement saisi pour le moment.
             </p>
           ) : (
-            <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
+            <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
               {recentTx.map((tx) => (
                 <div
                   key={tx.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#1E2638]/70 bg-[#121722] px-2.5 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-[#0B0E14]/70 px-3 py-2 text-xs"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="font-medium text-slate-200">{tx.category}</span>
-                      <span className="text-[11px] text-[#8B9BB4]">
+                      <span className="text-[11px] tabular-nums text-[#8B9BB4]">
                         · {formatShortDateFr(tx.date)}
                       </span>
                     </div>
@@ -406,7 +406,7 @@ export function FinanceTracker({ compact = false }: { compact?: boolean }) {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <span
-                      className={`font-mono font-semibold ${
+                      className={`font-mono font-semibold tabular-nums ${
                         tx.type === "income" ? "text-emerald-400" : "text-rose-400"
                       }`}
                     >

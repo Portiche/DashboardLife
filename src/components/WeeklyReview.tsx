@@ -62,17 +62,17 @@ ${currentAdjustment.trim() || "_Aucun ajustement défini._"}
   };
 
   return (
-    <section className="rounded-2xl border border-[#1E2638] bg-[#121722] p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
+    <section className="rounded-2xl border border-white/[0.06] bg-[#121722] p-5 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
             <CalendarCheck2 className="h-4.5 w-4.5" />
           </div>
           <div>
             <h2 className="text-base font-semibold text-slate-100">
               Bilan Hebdo (7 derniers jours)
             </h2>
-            <p className="text-xs text-[#8B9BB4]">
+            <p className="text-xs tabular-nums text-[#8B9BB4]">
               {formatShortDateFr(summary.startDate)} → {formatShortDateFr(summary.endDate)} ·{" "}
               <span className="font-mono">{weekKey}</span>
             </p>
@@ -82,7 +82,7 @@ ${currentAdjustment.trim() || "_Aucun ajustement défini._"}
         <button
           type="button"
           onClick={() => void handleCopyWeeklyMarkdown()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2638] bg-[#0B0E14] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-500/40 hover:text-amber-300"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] hover:text-amber-300"
         >
           {copied ? (
             <>
@@ -99,79 +99,79 @@ ${currentAdjustment.trim() || "_Aucun ajustement défini._"}
       </div>
 
       {/* 4 Synthesis KPIs */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <div className="flex items-center gap-1.5 text-xs text-[#8B9BB4]">
             <Wallet className="h-3.5 w-3.5 text-emerald-400" />
             <span>Variation épargne (7j)</span>
           </div>
           <p
-            className={`mt-1.5 font-mono text-xl font-bold sm:text-2xl ${
+            className={`mt-1.5 font-mono text-xl font-bold tabular-nums sm:text-2xl ${
               summary.savingsDelta7d >= 0 ? "text-emerald-400" : "text-rose-400"
             }`}
           >
             {summary.savingsDelta7d >= 0 ? "+" : ""}
             {formatCurrencyEUR(summary.savingsDelta7d)}
           </p>
-          <p className="mt-0.5 font-mono text-[11px] text-[#8B9BB4]">
+          <p className="mt-1 font-mono text-[11px] tabular-nums text-[#8B9BB4]">
             +{formatCurrencyEUR(summary.income7d)} / -{formatCurrencyEUR(summary.expense7d)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <div className="flex items-center gap-1.5 text-xs text-[#8B9BB4]">
             <Smile className="h-3.5 w-3.5 text-cyan-400" />
             <span>Moral moyen</span>
           </div>
-          <p className="mt-1.5 font-mono text-xl font-bold text-cyan-300 sm:text-2xl">
+          <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-cyan-300 sm:text-2xl">
             {summary.avgMood !== null ? `${summary.avgMood}/10` : "—"}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#8B9BB4]">
+          <p className="mt-1 text-[11px] tabular-nums text-[#8B9BB4]">
             Énergie : {summary.avgEnergy ?? "—"}/10 · Stress : {summary.avgStress ?? "—"}/10
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <div className="flex items-center gap-1.5 text-xs text-[#8B9BB4]">
             <Moon className="h-3.5 w-3.5 text-sky-400" />
             <span>Sommeil moyen</span>
           </div>
-          <p className="mt-1.5 font-mono text-xl font-bold text-sky-300 sm:text-2xl">
+          <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-sky-300 sm:text-2xl">
             {summary.avgSleep !== null ? `${summary.avgSleep} h` : "—"}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#8B9BB4]">Cible santé : 7.5 h / nuit</p>
+          <p className="mt-1 text-[11px] text-[#8B9BB4]">Cible santé : 7.5 h / nuit</p>
         </div>
 
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <div className="flex items-center gap-1.5 text-xs text-[#8B9BB4]">
             <Target className="h-3.5 w-3.5 text-emerald-400" />
             <span>Réussite habitudes</span>
           </div>
-          <p className="mt-1.5 font-mono text-xl font-bold text-emerald-400 sm:text-2xl">
+          <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-emerald-400 sm:text-2xl">
             {summary.habitSuccessRate} %
           </p>
-          <p className="mt-0.5 text-[11px] text-[#8B9BB4]">
+          <p className="mt-1 text-[11px] tabular-nums text-[#8B9BB4]">
             1-1-1 complets : {summary.rule111CompletedDays}/7 j
           </p>
         </div>
       </div>
 
       {/* Per-habit breakdown + 1 Adjustment for next week */}
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5 lg:col-span-6">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="rounded-xl bg-white/[0.025] p-4 lg:col-span-6">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#8B9BB4]">
             Détail discipline (7 jours)
           </p>
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {summary.habitBreakdown.map((h) => (
               <div key={h.id}>
-                <div className="mb-1 flex items-center justify-between text-xs">
+                <div className="mb-1.5 flex items-center justify-between text-xs">
                   <span className="font-medium text-slate-200">{h.label}</span>
-                  <span className="font-mono text-[#8B9BB4]">
+                  <span className="font-mono tabular-nums text-[#8B9BB4]">
                     {h.daysDone}/7 j ({h.rate} %)
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#1E2638]">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
                   <div
                     className="h-full rounded-full bg-emerald-500 transition-all"
                     style={{ width: `${h.rate}%` }}
@@ -182,8 +182,8 @@ ${currentAdjustment.trim() || "_Aucun ajustement défini._"}
           </div>
         </div>
 
-        <div className="flex flex-col rounded-xl border border-amber-500/30 bg-[#0B0E14] p-3.5 lg:col-span-6">
-          <label className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
+        <div className="flex flex-col rounded-xl border border-amber-500/20 bg-white/[0.025] p-4 lg:col-span-6">
+          <label className="mb-2.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
             <Compass className="h-3.5 w-3.5" />
             1 ajustement pour la semaine prochaine
           </label>
@@ -192,7 +192,7 @@ ${currentAdjustment.trim() || "_Aucun ajustement défini._"}
             value={currentAdjustment}
             onChange={(e) => updateWeeklyAdjustment(weekKey, e.target.value)}
             placeholder="Un seul changement concret et réaliste à tester dès lundi..."
-            className="w-full flex-1 resize-none rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2.5 text-sm leading-relaxed text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-amber-500/60"
+            className="w-full flex-1 resize-none rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-amber-500/60"
           />
           <p className="mt-2 text-[11px] text-[#8B9BB4]">
             Principe anti-perfectionnisme : pas de liste de 10 résolutions. 1 seul levier à fort impact.

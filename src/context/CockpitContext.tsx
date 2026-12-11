@@ -46,6 +46,7 @@ import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 
 type CockpitContextValue = {
   data: CockpitData;
+  hydrated: boolean;
   selectedDate: string;
   setSelectedDate: (date: string) => void;
   todayKey: string;
@@ -487,7 +488,7 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearAllData = useCallback(async () => {
-    const empty = createEmptyCockpitData();
+    const empty = createEmptyCockpitData(toLocalDateKey());
     setData(empty);
     if (userRef.current) {
       setSyncStatus("syncing");
@@ -511,7 +512,7 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
     if (!parsed || typeof parsed !== "object" || !parsed.settings) {
       throw new Error("Format JSON cockpit invalide.");
     }
-    const base = createEmptyCockpitData();
+    const base = createEmptyCockpitData(toLocalDateKey());
     const normalized: CockpitData = {
       settings: { ...base.settings, ...parsed.settings },
       impulse_decisions: Array.isArray(parsed.impulse_decisions)
@@ -579,6 +580,7 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
 
   const value: CockpitContextValue = {
     data,
+    hydrated,
     selectedDate,
     setSelectedDate,
     todayKey,

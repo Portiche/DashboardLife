@@ -90,7 +90,7 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
     weeklyRes.error;
   if (firstError) throw firstError;
 
-  const base = createEmptyCockpitData();
+  const base = createEmptyCockpitData(toLocalDateKey());
   const s = settingsRes.data;
   const settings: CockpitSettings = s
     ? {

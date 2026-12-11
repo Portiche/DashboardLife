@@ -1,45 +1,43 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  BookOpen,
-  Brain,
-  Check,
-  Copy,
-  Download,
-} from "lucide-react";
+import { BookOpen, Brain, Check, Copy, Download } from "lucide-react";
 import { useCockpit } from "@/context/CockpitContext";
 import { formatJournalMarkdownExport } from "@/lib/analytics";
 import { formatFullDateFr } from "@/lib/date";
 import type { DailyLog } from "@/types/cockpit";
 
-type SliderKey = "mood" | "clarity" | "stress";
+type NumericKey = "mood" | "clarity" | "stress";
 
-const SLIDERS: Array<{
-  key: SliderKey;
+const METRICS: Array<{
+  key: NumericKey;
   label: string;
-  accentClass: string;
+  activeClass: string;
+  valueClass: string;
   lowHint: string;
   highHint: string;
 }> = [
   {
     key: "mood",
     label: "Moral",
-    accentClass: "text-emerald-400",
+    activeClass: "bg-emerald-400 text-[#0B0E14]",
+    valueClass: "text-emerald-400",
     lowHint: "Bas",
     highHint: "Solide",
   },
   {
     key: "clarity",
     label: "Clarté mentale",
-    accentClass: "text-sky-400",
+    activeClass: "bg-sky-400 text-[#0B0E14]",
+    valueClass: "text-sky-400",
     lowHint: "Brouillard",
-    highHint: "Limide",
+    highHint: "Limpide",
   },
   {
     key: "stress",
     label: "Stress",
-    accentClass: "text-amber-400",
+    activeClass: "bg-amber-400 text-[#0B0E14]",
+    valueClass: "text-amber-400",
     lowHint: "Calme",
     highHint: "Sous tension",
   },
@@ -104,8 +102,11 @@ export function EveningJournal() {
     URL.revokeObjectURL(url);
   };
 
-  const setSlider = (key: SliderKey, val: number) => {
-    updateDailyLog(selectedDate, (prev: DailyLog) => ({ ...prev, [key]: val }));
+  const setMetric = (key: NumericKey, val: number) => {
+    updateDailyLog(selectedDate, (prev: DailyLog) => ({
+      ...prev,
+      [key]: prev[key] === val ? null : val,
+    }));
   };
 
   const setQuestion = (key: QuestionKey, val: boolean) => {
@@ -116,10 +117,10 @@ export function EveningJournal() {
   };
 
   return (
-    <section className="rounded-2xl border border-[#1E2638] bg-[#121722] p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
+    <section className="rounded-2xl border border-white/[0.06] bg-[#121722] p-5 sm:p-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400">
             <Brain className="h-4.5 w-4.5" />
           </div>
           <div>
@@ -136,7 +137,7 @@ export function EveningJournal() {
           <button
             type="button"
             onClick={() => void handleCopyMarkdown()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2638] bg-[#0B0E14] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/40 hover:text-cyan-300"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] hover:text-cyan-300"
           >
             {copied ? (
               <>
@@ -154,40 +155,47 @@ export function EveningJournal() {
             type="button"
             onClick={handleDownloadMarkdown}
             title="Télécharger le bilan (.md)"
-            className="inline-flex items-center justify-center rounded-lg border border-[#1E2638] bg-[#0B0E14] p-1.5 text-[#8B9BB4] transition hover:border-cyan-500/40 hover:text-cyan-300"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.04] text-[#8B9BB4] transition hover:bg-white/[0.08] hover:text-cyan-300"
           >
             <Download className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* 3 Sliders (1-10) */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {SLIDERS.map((s) => {
-          const val = currentLog[s.key];
+      {/* 3 Numeric Selectors 1-10 */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {METRICS.map((m) => {
+          const val = currentLog[m.key];
           return (
-            <div
-              key={s.key}
-              className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5"
-            >
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-200">{s.label}</span>
-                <span className={`font-mono text-base font-bold ${s.accentClass}`}>
+            <div key={m.key} className="rounded-xl bg-white/[0.025] p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-200">{m.label}</span>
+                <span className={`font-mono text-base font-bold tabular-nums ${m.valueClass}`}>
                   {val !== null ? `${val}/10` : "—"}
                 </span>
               </div>
-              <input
-                type="range"
-                min={1}
-                max={10}
-                step={1}
-                value={val ?? 5}
-                onChange={(e) => setSlider(s.key, Number(e.target.value))}
-                className="cockpit-range w-full"
-              />
-              <div className="mt-1.5 flex justify-between text-[10px] text-[#8B9BB4]">
-                <span>1 · {s.lowHint}</span>
-                <span>10 · {s.highHint}</span>
+              <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
+                  const active = val === num;
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setMetric(m.key, num)}
+                      className={`h-9 rounded-lg font-mono text-xs font-semibold tabular-nums transition ${
+                        active
+                          ? m.activeClass
+                          : "bg-[#0B0E14] text-[#8B9BB4] hover:bg-white/[0.06] hover:text-slate-100"
+                      }`}
+                    >
+                      {num}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex justify-between text-[10px] text-[#8B9BB4]">
+                <span>1 · {m.lowHint}</span>
+                <span>10 · {m.highHint}</span>
               </div>
             </div>
           );
@@ -195,26 +203,26 @@ export function EveningJournal() {
       </div>
 
       {/* 3 Quick Yes/No Questions + Evening Note */}
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="space-y-2.5 lg:col-span-6">
           {QUESTIONS.map((q) => {
             const ans = currentLog[q.key];
             return (
               <div
                 key={q.key}
-                className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 rounded-xl bg-white/[0.025] p-3.5 sm:flex-row sm:items-center"
               >
                 <p className="text-xs font-medium leading-relaxed text-slate-200 sm:text-[13px]">
                   {q.label}
                 </p>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1 self-end rounded-full bg-[#0B0E14] p-0.5 sm:self-center">
                   <button
                     type="button"
                     onClick={() => setQuestion(q.key, true)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                       ans === true
                         ? "bg-emerald-500 text-[#0B0E14]"
-                        : "border border-[#1E2638] bg-[#121722] text-[#8B9BB4] hover:border-emerald-500/40 hover:text-slate-100"
+                        : "text-[#8B9BB4] hover:text-slate-100"
                     }`}
                   >
                     Oui
@@ -222,10 +230,10 @@ export function EveningJournal() {
                   <button
                     type="button"
                     onClick={() => setQuestion(q.key, false)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                       ans === false
                         ? "bg-rose-500/90 text-white"
-                        : "border border-[#1E2638] bg-[#121722] text-[#8B9BB4] hover:border-rose-500/40 hover:text-slate-100"
+                        : "text-[#8B9BB4] hover:text-slate-100"
                     }`}
                   >
                     Non
@@ -236,8 +244,8 @@ export function EveningJournal() {
           })}
         </div>
 
-        <div className="flex flex-col rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5 lg:col-span-6">
-          <label className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#8B9BB4]">
+        <div className="flex flex-col rounded-xl bg-white/[0.025] p-4 lg:col-span-6">
+          <label className="mb-2.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#8B9BB4]">
             <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
             Note courte du soir
           </label>
@@ -251,7 +259,7 @@ export function EveningJournal() {
               }))
             }
             placeholder="3 lignes suffisent : ce qui a marché, ce qui m'a freiné, comment je me sens ce soir..."
-            className="w-full flex-1 resize-none rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2.5 text-sm leading-relaxed text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-cyan-500/60"
+            className="w-full flex-1 resize-none rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3.5 py-3 text-sm leading-relaxed text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-cyan-500/50"
           />
         </div>
       </div>

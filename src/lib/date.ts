@@ -35,10 +35,25 @@ export function formatFullDateFr(dateKey: string): string {
   });
 }
 
-export function getDaysRemaining(targetDateKey: string, now: Date = new Date()): number {
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const target = parseDateKey(targetDateKey).getTime();
-  return Math.ceil((target - todayStart) / (1000 * 60 * 60 * 24));
+export function getDaysRemaining(targetDateKey: string, reference: Date | string = new Date()): number {
+  const [ty, tm, td] = targetDateKey.split("-").map(Number);
+  if (!ty || !tm || !td) return 0;
+
+  let ry: number;
+  let rm: number;
+  let rd: number;
+
+  if (typeof reference === "string") {
+    [ry, rm, rd] = reference.split("-").map(Number);
+  } else {
+    ry = reference.getFullYear();
+    rm = reference.getMonth() + 1;
+    rd = reference.getDate();
+  }
+
+  const targetUtc = Date.UTC(ty, tm - 1, td);
+  const refUtc = Date.UTC(ry, rm - 1, rd);
+  return Math.round((targetUtc - refUtc) / 86400000);
 }
 
 export function formatCountdownLabel(daysRemaining: number): string {

@@ -106,10 +106,10 @@ export function EnergyDiscipline() {
   };
 
   return (
-    <section className="rounded-2xl border border-[#1E2638] bg-[#121722] p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+    <section className="rounded-2xl border border-white/[0.06] bg-[#121722] p-5 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
             <Activity className="h-4.5 w-4.5" />
           </div>
           <div>
@@ -124,14 +124,14 @@ export function EnergyDiscipline() {
       </div>
 
       {/* Sleep & Energy Check-in */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {/* Bedtime */}
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <label className="flex items-center gap-1.5 text-xs font-medium text-[#8B9BB4]">
             <Moon className="h-3.5 w-3.5 text-sky-400" />
             Heure de coucher
           </label>
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2.5 flex items-center gap-2">
             <input
               type="time"
               value={currentLog.bedtime || "23:15"}
@@ -141,10 +141,10 @@ export function EnergyDiscipline() {
                   bedtime: e.target.value,
                 }))
               }
-              className="w-full rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 font-mono text-sm text-slate-100 outline-none focus:border-sky-500/60"
+              className="w-full rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 font-mono text-sm tabular-nums text-slate-100 outline-none focus:border-sky-500/60"
             />
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             {["22:30", "23:00", "23:30", "00:00"].map((preset) => (
               <button
                 key={preset}
@@ -155,10 +155,10 @@ export function EnergyDiscipline() {
                     bedtime: preset,
                   }))
                 }
-                className={`rounded-md px-2 py-0.5 font-mono text-[11px] transition ${
+                className={`rounded-lg px-2 py-0.5 font-mono text-[11px] tabular-nums transition ${
                   currentLog.bedtime === preset
                     ? "bg-sky-500/20 text-sky-300"
-                    : "bg-[#121722] text-[#8B9BB4] hover:text-slate-200"
+                    : "bg-[#0B0E14] text-[#8B9BB4] hover:text-slate-200"
                 }`}
               >
                 {preset}
@@ -168,18 +168,18 @@ export function EnergyDiscipline() {
         </div>
 
         {/* Sleep Duration */}
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <label className="flex items-center justify-between text-xs font-medium text-[#8B9BB4]">
             <span>Heures dormies</span>
-            <span className="font-mono text-sm font-bold text-sky-400">
+            <span className="font-mono text-sm font-bold tabular-nums text-sky-400">
               {currentLog.sleep_hours !== null ? `${currentLog.sleep_hours} h` : "—"}
             </span>
           </label>
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2.5 flex items-center gap-2">
             <button
               type="button"
               onClick={() => adjustSleepHours(-0.5)}
-              className="flex h-9 w-10 items-center justify-center rounded-lg border border-[#1E2638] bg-[#121722] font-mono text-sm font-semibold text-slate-200 hover:border-sky-500/40"
+              className="flex h-10 w-12 items-center justify-center rounded-xl bg-[#0B0E14] font-mono text-xs font-semibold tabular-nums text-slate-200 hover:bg-white/[0.06]"
             >
               -0.5
             </button>
@@ -197,12 +197,12 @@ export function EnergyDiscipline() {
                 }));
               }}
               placeholder="7.5"
-              className="w-full rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 text-center font-mono text-sm text-slate-100 outline-none focus:border-sky-500/60"
+              className="h-10 w-full rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 text-center font-mono text-sm tabular-nums text-slate-100 outline-none focus:border-sky-500/60"
             />
             <button
               type="button"
               onClick={() => adjustSleepHours(0.5)}
-              className="flex h-9 w-10 items-center justify-center rounded-lg border border-[#1E2638] bg-[#121722] font-mono text-sm font-semibold text-slate-200 hover:border-sky-500/40"
+              className="flex h-10 w-12 items-center justify-center rounded-xl bg-[#0B0E14] font-mono text-xs font-semibold tabular-nums text-slate-200 hover:bg-white/[0.06]"
             >
               +0.5
             </button>
@@ -210,13 +210,13 @@ export function EnergyDiscipline() {
         </div>
 
         {/* Energy 1-10 */}
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
+        <div className="rounded-xl bg-white/[0.025] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-[#8B9BB4]">
             <span className="inline-flex items-center gap-1">
               <Zap className="h-3.5 w-3.5 text-amber-400" />
               Niveau d&apos;énergie
             </span>
-            <span className="font-mono text-sm font-bold text-emerald-400">
+            <span className="font-mono text-sm font-bold tabular-nums text-emerald-400">
               {currentLog.energy !== null ? `${currentLog.energy}/10` : "—"}
             </span>
           </div>
@@ -230,10 +230,10 @@ export function EnergyDiscipline() {
                   onClick={() =>
                     updateDailyLog(selectedDate, (prev) => ({ ...prev, energy: val }))
                   }
-                  className={`h-8 rounded-lg font-mono text-xs font-semibold transition ${
+                  className={`h-9 rounded-lg font-mono text-xs font-semibold tabular-nums transition ${
                     active
                       ? "bg-emerald-500 text-[#0B0E14]"
-                      : "border border-[#1E2638] bg-[#121722] text-[#8B9BB4] hover:border-emerald-500/40 hover:text-slate-100"
+                      : "bg-[#0B0E14] text-[#8B9BB4] hover:bg-white/[0.06] hover:text-slate-100"
                   }`}
                 >
                   {val}
@@ -245,14 +245,14 @@ export function EnergyDiscipline() {
       </div>
 
       {/* Habits + Sleep vs Mood Chart */}
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Daily Habits (Streaks) */}
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5 lg:col-span-5">
-          <div className="mb-2.5 flex items-center justify-between">
+        <div className="rounded-xl bg-white/[0.025] p-4 lg:col-span-5">
+          <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#8B9BB4]">
               Habitudes quotidiennes
             </span>
-            <span className="font-mono text-xs text-emerald-400">
+            <span className="font-mono text-xs tabular-nums text-emerald-400">
               {activeHabits.filter((h) => currentLog.habits_completed?.[h.id]).length}/
               {activeHabits.length}
             </span>
@@ -267,10 +267,10 @@ export function EnergyDiscipline() {
               return (
                 <div
                   key={habit.id}
-                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
+                  className={`flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 transition ${
                     checked
-                      ? "border-emerald-500/40 bg-emerald-500/10"
-                      : "border-[#1E2638] bg-[#121722] hover:border-slate-700"
+                      ? "bg-emerald-500/12"
+                      : "bg-[#0B0E14]/70 hover:bg-white/[0.05]"
                   }`}
                 >
                   <button
@@ -279,10 +279,10 @@ export function EnergyDiscipline() {
                     className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                   >
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition ${
                         checked
-                          ? "border-emerald-400 bg-emerald-400 text-[#0B0E14]"
-                          : "border-[#2D384F] bg-[#0B0E14] text-transparent"
+                          ? "bg-emerald-400 text-[#0B0E14]"
+                          : "border border-white/15 bg-[#0B0E14] text-transparent"
                       }`}
                     >
                       <Check className="h-3.5 w-3.5 stroke-[3]" />
@@ -299,10 +299,10 @@ export function EnergyDiscipline() {
                   <div className="flex shrink-0 items-center gap-1.5">
                     <span
                       title={`Record : ${st.best} j · 30j : ${st.completed30d}/30`}
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-xs font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                         st.current > 0
                           ? "bg-amber-500/15 text-amber-300"
-                          : "bg-[#1E2638] text-[#8B9BB4]"
+                          : "bg-white/[0.05] text-[#8B9BB4]"
                       }`}
                     >
                       <Flame className="h-3 w-3" />
@@ -324,26 +324,26 @@ export function EnergyDiscipline() {
             })}
           </div>
 
-          <form onSubmit={handleAddHabit} className="mt-2.5 flex gap-1.5">
+          <form onSubmit={handleAddHabit} className="mt-3 flex gap-2">
             <input
               type="text"
               value={newHabitName}
               onChange={(e) => setNewHabitName(e.target.value)}
               placeholder="+ Nouvelle habitude (ex: Lecture 15 min)..."
-              className="min-w-0 flex-1 rounded-lg border border-[#1E2638] bg-[#121722] px-2.5 py-1.5 text-xs text-slate-200 placeholder-[#8B9BB4]/60 outline-none focus:border-emerald-500/60"
+              className="min-w-0 flex-1 rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-xs text-slate-200 placeholder-[#8B9BB4]/60 outline-none focus:border-emerald-500/60"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center rounded-lg border border-[#1E2638] bg-[#121722] px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:border-emerald-500/40"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-emerald-300 hover:bg-white/[0.09]"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4" />
             </button>
           </form>
         </div>
 
         {/* Sleep vs Mood Cross Chart */}
-        <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5 lg:col-span-7">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl bg-white/[0.025] p-4 lg:col-span-7">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-200">
               Graphique croisé : Moral (1–10) vs Sommeil (heures) · 21 jours
             </span>
@@ -392,8 +392,8 @@ export function EnergyDiscipline() {
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#121722",
-                    borderColor: "#1E2638",
-                    borderRadius: "10px",
+                    borderColor: "rgba(255,255,255,0.08)",
+                    borderRadius: "12px",
                     fontSize: "12px",
                     color: "#E6EDF7",
                   }}
@@ -424,13 +424,13 @@ export function EnergyDiscipline() {
       </div>
 
       {/* Annual Discipline Heatmap */}
-      <div className="mt-4 rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-5 rounded-xl bg-white/[0.025] p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-medium text-slate-200">
               Heatmap annuelle de discipline (52 semaines · Habitudes + Règle 1-1-1)
             </p>
-            <p className="text-[11px] text-[#8B9BB4]">
+            <p className="text-[11px] tabular-nums text-[#8B9BB4]">
               {hoveredDay
                 ? `${formatFullDateFr(hoveredDay.date)} — ${hoveredDay.completedCount}/${hoveredDay.totalCount} (${hoveredDay.scorePct} %)`
                 : "Survolez ou touchez une case pour voir le détail du jour"}

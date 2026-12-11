@@ -78,9 +78,15 @@ export function SettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#1E2638] bg-[#121722] p-5 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between border-b border-[#1E2638] pb-3">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#121722] p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-5 flex items-center justify-between border-b border-white/[0.06] pb-3.5">
           <div>
             <h2 className="text-base font-semibold text-slate-100">
               Paramètres du Cockpit & Sauvegardes
@@ -91,7 +97,7 @@ export function SettingsModal({
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#8B9BB4] hover:bg-[#1E2638] hover:text-slate-100"
+            className="rounded-lg p-1.5 text-[#8B9BB4] hover:bg-white/[0.06] hover:text-slate-100"
           >
             <X className="h-4 w-4" />
           </button>

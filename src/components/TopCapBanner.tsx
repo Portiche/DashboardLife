@@ -10,7 +10,6 @@ import {
   Cloud,
   CloudOff,
   Compass,
-  Database,
   Lock,
   Plus,
   RefreshCw,
@@ -28,7 +27,6 @@ import {
   formatRemaining48h,
   formatShortDateFr,
   getDaysRemaining,
-  parseDateKey,
 } from "@/lib/date";
 import type { ImpulseCategory } from "@/types/cockpit";
 
@@ -47,6 +45,7 @@ const IMPULSE_CATEGORIES: ImpulseCategory[] = [
 export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) {
   const {
     data,
+    hydrated,
     selectedDate,
     setSelectedDate,
     todayKey,
@@ -57,7 +56,6 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
     addImpulseDecision,
     resolveImpulseDecision,
     deleteImpulseDecision,
-    loadDemoData,
     forceRefreshRemote,
   } = useCockpit();
 
@@ -84,17 +82,15 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
     data.settings.phases.find((p) => p.id === data.settings.active_phase_id) ??
     data.settings.phases[0];
 
-  const daysRemaining = activePhase
-    ? getDaysRemaining(activePhase.target_date, parseDateKey(todayKey))
-    : 0;
-  const countdownText = formatCountdownLabel(daysRemaining);
+  const daysRemaining =
+    hydrated && activePhase
+      ? getDaysRemaining(activePhase.target_date, todayKey)
+      : null;
+  const countdownText =
+    daysRemaining !== null ? formatCountdownLabel(daysRemaining) : "J-—";
 
   const pendingDecisions = data.impulse_decisions.filter((d) => d.status === "pending");
   const resolvedDecisions = data.impulse_decisions.filter((d) => d.status !== "pending");
-  const hasAnyData =
-    data.transactions.length > 0 ||
-    Object.keys(data.daily_logs).length > 0 ||
-    data.projects.length > 0;
 
   const handleAddImpulse = (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,7 +115,7 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
         <button
           onClick={() => void forceRefreshRemote()}
           title={`Synchronisé (${user?.email ?? "Cloud"}) — Cliquer pour actualiser`}
-          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           <span className="hidden sm:inline">Synchronisé</span>
@@ -129,7 +125,7 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
     }
     if (syncStatus === "syncing") {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-300">
+        <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sky-500/10 px-2.5 text-xs font-medium text-sky-300">
           <RefreshCw className="h-3 w-3 animate-spin" />
           <span className="hidden sm:inline">Synchro...</span>
         </span>
@@ -139,10 +135,10 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
       return (
         <button
           onClick={onOpenAuth}
-          className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20"
         >
           <CloudOff className="h-3.5 w-3.5" />
-          <span>Connecter Cloud</span>
+          <span className="hidden sm:inline">Connecter Cloud</span>
         </button>
       );
     }
@@ -150,10 +146,10 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
       return (
         <button
           onClick={onOpenAuth}
-          className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
         >
           <CloudOff className="h-3.5 w-3.5" />
-          <span>Erreur synchro</span>
+          <span className="hidden sm:inline">Erreur synchro</span>
         </button>
       );
     }
@@ -163,36 +159,27 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
         title={
           supabaseEnabled
             ? "Connecter Supabase"
-            : "Sauvegarde navigateur locale (Supabase non configuré)"
+            : "Sauvegarde locale navigateur (Supabase non configuré)"
         }
-        className="inline-flex items-center gap-1.5 rounded-full border border-[#1E2638] bg-[#161D2B] px-2.5 py-1 text-xs font-medium text-[#8B9BB4] transition hover:border-sky-500/40 hover:text-slate-200"
+        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 text-xs font-medium text-[#8B9BB4] transition hover:bg-white/[0.08] hover:text-slate-200"
       >
         <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-        <span>Mode Local</span>
+        <span className="hidden sm:inline">Mode Local</span>
       </button>
     );
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1E2638] bg-[#0B0E14]/95 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-3 py-2.5 sm:px-6">
-        {/* Top Row: Phase + J-X + Date Switcher + Sync + Settings */}
+    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#0B0E14]/90 backdrop-blur-xl">
+      <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400">
-                <Compass className="h-4 w-4" />
-              </div>
-              <div className="hidden md:block">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-[#8B9BB4]">
-                  Life & Execution
-                </p>
-                <p className="text-xs font-semibold text-slate-100">Cockpit</p>
-              </div>
+          {/* Left: Brand + Phase + J-X */}
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-400">
+              <Compass className="h-4 w-4" />
             </div>
 
-            {/* Active Phase Selector */}
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#1E2638] bg-[#121722] px-2 py-1">
+            <div className="flex min-w-0 items-center gap-1.5 rounded-xl bg-white/[0.035] px-2.5 py-1.5">
               <select
                 aria-label="Phase active"
                 value={activePhase?.id ?? ""}
@@ -202,7 +189,7 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                     active_phase_id: e.target.value,
                   }))
                 }
-                className="max-w-[180px] truncate bg-transparent text-xs font-medium text-slate-100 outline-none sm:max-w-[260px] sm:text-sm"
+                className="max-w-[140px] truncate bg-transparent text-xs font-medium text-slate-100 outline-none sm:max-w-[230px]"
               >
                 {data.settings.phases.map((phase) => (
                   <option key={phase.id} value={phase.id} className="bg-[#121722] text-slate-100">
@@ -211,9 +198,8 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                 ))}
               </select>
 
-              {/* J-X Countdown pill */}
               {activePhase && (
-                <div className="relative flex items-center">
+                <div className="flex items-center">
                   {editingTargetDate ? (
                     <div className="flex items-center gap-1">
                       <input
@@ -229,7 +215,7 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                             ),
                           }));
                         }}
-                        className="rounded border border-[#1E2638] bg-[#0B0E14] px-1.5 py-0.5 text-xs text-slate-200 outline-none"
+                        className="rounded-lg border border-white/[0.08] bg-[#0B0E14] px-1.5 py-0.5 text-xs text-slate-200 outline-none"
                       />
                       <button
                         onClick={() => setEditingTargetDate(false)}
@@ -243,10 +229,10 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                     <button
                       onClick={() => setEditingTargetDate(true)}
                       title={`Échéance : ${formatShortDateFr(activePhase.target_date)} (cliquer pour modifier)`}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs font-bold transition ${
-                        daysRemaining <= 14
-                          ? "border border-amber-500/40 bg-amber-500/15 text-amber-300"
-                          : "border border-sky-500/30 bg-sky-500/15 text-sky-300"
+                      className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-xs font-semibold tabular-nums transition ${
+                        daysRemaining !== null && daysRemaining <= 14
+                          ? "bg-amber-500/15 text-amber-300"
+                          : "bg-sky-500/15 text-sky-300"
                       }`}
                     >
                       <Calendar className="h-3 w-3" />
@@ -258,28 +244,31 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
             </div>
           </div>
 
-          {/* Right Controls: Date Switcher, Sync, Demo, Settings */}
+          {/* Right: Date Switcher, Sync, Sas 48h, Settings */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Day selector */}
-            <div className="flex items-center rounded-lg border border-[#1E2638] bg-[#121722] p-0.5">
+            <div className="flex h-8 items-center rounded-xl bg-white/[0.035] p-0.5">
               <button
                 onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-                className="rounded-md p-1 text-[#8B9BB4] transition hover:bg-[#1E2638] hover:text-slate-100"
+                className="rounded-lg p-1.5 text-[#8B9BB4] transition hover:bg-white/[0.06] hover:text-slate-100"
                 title="Jour précédent"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => setSelectedDate(todayKey)}
-                className="px-2 py-0.5 text-xs font-medium text-slate-200 transition hover:text-sky-300"
+                className="px-2 text-xs font-medium tabular-nums text-slate-200 transition hover:text-sky-300"
                 title="Revenir à aujourd'hui"
               >
-                {selectedDate === todayKey ? "Aujourd'hui" : formatShortDateFr(selectedDate)}
+                {hydrated
+                  ? selectedDate === todayKey
+                    ? "Aujourd'hui"
+                    : formatShortDateFr(selectedDate)
+                  : "Aujourd'hui"}
               </button>
               <button
                 onClick={() => setSelectedDate(addDays(selectedDate, 1))}
                 disabled={selectedDate >= todayKey}
-                className="rounded-md p-1 text-[#8B9BB4] transition hover:bg-[#1E2638] hover:text-slate-100 disabled:opacity-30"
+                className="rounded-lg p-1.5 text-[#8B9BB4] transition hover:bg-white/[0.06] hover:text-slate-100 disabled:opacity-30"
                 title="Jour suivant"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -288,29 +277,19 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
 
             {renderSyncBadge()}
 
-            {!hasAnyData && (
-              <button
-                onClick={() => void loadDemoData()}
-                className="hidden items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20 sm:inline-flex"
-              >
-                <Database className="h-3.5 w-3.5" />
-                <span>Charger données test</span>
-              </button>
-            )}
-
             <button
               onClick={() => setShowSasForm((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition ${
                 pendingDecisions.length > 0
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                  : "border-[#1E2638] bg-[#121722] text-slate-200 hover:border-amber-500/40 hover:text-amber-300"
+                  ? "bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
+                  : "bg-white/[0.035] text-slate-200 hover:bg-white/[0.07] hover:text-amber-300"
               }`}
               title="Sas anti-impulsion 48h"
             >
               <ShieldAlert className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sas 48h</span>
               {pendingDecisions.length > 0 && (
-                <span className="rounded-full bg-amber-500/25 px-1.5 py-0.2 font-mono text-[10px] font-bold text-amber-200">
+                <span className="rounded-full bg-amber-500/25 px-1.5 font-mono text-[10px] font-bold tabular-nums text-amber-200">
                   {pendingDecisions.length}
                 </span>
               )}
@@ -318,8 +297,8 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
 
             <button
               onClick={onOpenSettings}
-              className="inline-flex items-center justify-center rounded-lg border border-[#1E2638] bg-[#121722] p-1.5 text-[#8B9BB4] transition hover:border-slate-600 hover:text-slate-100"
-              title="Paramètres & Sauvegarde JSON"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.035] text-[#8B9BB4] transition hover:bg-white/[0.08] hover:text-slate-100"
+              title="Paramètres, données test & sauvegarde JSON"
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -330,12 +309,12 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
         {showSasForm && (
           <form
             onSubmit={handleAddImpulse}
-            className="mt-2.5 rounded-xl border border-amber-500/30 bg-[#121722] p-3"
+            className="mt-3 rounded-2xl border border-amber-500/25 bg-[#121722] p-4"
           >
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
                 <ShieldAlert className="h-4 w-4" />
-                <span>Sas anti-impulsion · Délai obligatoire de 48 heures</span>
+                <span>Sas anti-impulsion · Délai de 48 heures</span>
               </div>
               <button
                 type="button"
@@ -345,19 +324,19 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ex: Acheter un nouvel écran / Changer de ville..."
-                className="rounded-lg border border-[#1E2638] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/60 outline-none focus:border-amber-500/60 sm:col-span-5"
+                placeholder="Décision impulsive à geler 48h..."
+                className="rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/60 outline-none focus:border-amber-500/60 sm:col-span-5"
               />
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ImpulseCategory)}
-                className="rounded-lg border border-[#1E2638] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500/60 sm:col-span-3"
+                className="rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500/60 sm:col-span-3"
               >
                 {IMPULSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -372,11 +351,11 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="Coût € (opt.)"
-                className="rounded-lg border border-[#1E2638] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/60 outline-none focus:border-amber-500/60 sm:col-span-2"
+                className="rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 font-mono text-sm tabular-nums text-slate-100 placeholder-[#8B9BB4]/60 outline-none focus:border-amber-500/60 sm:col-span-2"
               />
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-[#0B0E14] transition hover:bg-amber-400 sm:col-span-2"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-sm font-semibold text-[#0B0E14] transition hover:bg-amber-400 sm:col-span-2"
               >
                 <Plus className="h-4 w-4" />
                 <span>Geler 48h</span>
@@ -387,25 +366,25 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Contexte / raison à froid (optionnel)..."
-              className="mt-2 w-full rounded-lg border border-[#1E2638] bg-[#0B0E14] px-3 py-1.5 text-xs text-slate-200 placeholder-[#8B9BB4]/60 outline-none focus:border-amber-500/60"
+              className="mt-2.5 w-full rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-xs text-slate-200 placeholder-[#8B9BB4]/60 outline-none focus:border-amber-500/60"
             />
           </form>
         )}
 
-        {/* Active 48h Cooling Decisions Strip */}
+        {/* Pending 48h Decisions */}
         {(pendingDecisions.length > 0 || resolvedDecisions.length > 0) && showImpulseList && (
-          <div className="mt-2 flex flex-col gap-1.5">
+          <div className="mt-2.5 flex flex-col gap-2">
             {pendingDecisions.map((item) => {
               const status48 = formatRemaining48h(item.unlock_at, nowMs);
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col justify-between gap-2 rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2.5 rounded-xl border border-white/[0.06] bg-[#121722] px-3.5 py-2.5 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
                           status48.unlocked
                             ? "bg-emerald-500/15 text-emerald-300"
                             : "bg-amber-500/15 text-amber-300"
@@ -418,11 +397,11 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                         )}
                         {status48.label}
                       </span>
-                      <span className="rounded bg-[#1E2638] px-1.5 py-0.5 text-[11px] text-[#8B9BB4]">
+                      <span className="rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[11px] text-[#8B9BB4]">
                         {item.category}
                       </span>
                       {item.amount !== null && (
-                        <span className="font-mono text-xs font-semibold text-slate-300">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-slate-300">
                           {formatCurrencyEUR(item.amount)}
                         </span>
                       )}
@@ -431,7 +410,7 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                       </span>
                     </div>
                     {!status48.unlocked && (
-                      <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1E2638]">
+                      <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
                         <div
                           className="h-full bg-amber-400 transition-all"
                           style={{ width: `${status48.progressPct}%` }}
@@ -444,12 +423,7 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                     <button
                       disabled={!status48.unlocked}
                       onClick={() => resolveImpulseDecision(item.id, "validated")}
-                      title={
-                        status48.unlocked
-                          ? "Marquer comme validée"
-                          : "Attendez la fin des 48h avant de décider"
-                      }
-                      className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:border-[#1E2638] disabled:bg-[#0B0E14] disabled:text-[#8B9BB4]/40"
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:bg-white/[0.03] disabled:text-[#8B9BB4]/40"
                     >
                       <Check className="h-3.5 w-3.5" />
                       <span>Validée</span>
@@ -457,19 +431,14 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
                     <button
                       disabled={!status48.unlocked}
                       onClick={() => resolveImpulseDecision(item.id, "abandoned")}
-                      title={
-                        status48.unlocked
-                          ? "Abandonner cette impulsion"
-                          : "Attendez la fin des 48h avant de décider"
-                      }
-                      className="inline-flex items-center gap-1 rounded-md border border-[#1E2638] bg-[#161D2B] px-2 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-500 disabled:cursor-not-allowed disabled:bg-[#0B0E14] disabled:text-[#8B9BB4]/40"
+                      className="inline-flex items-center gap-1 rounded-lg bg-white/[0.05] px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:bg-white/[0.03] disabled:text-[#8B9BB4]/40"
                     >
                       <X className="h-3.5 w-3.5" />
                       <span>Abandonnée</span>
                     </button>
                     <button
                       onClick={() => deleteImpulseDecision(item.id)}
-                      className="rounded-md p-1 text-[#8B9BB4] transition hover:bg-rose-500/10 hover:text-rose-400"
+                      className="rounded-lg p-1 text-[#8B9BB4] transition hover:bg-rose-500/10 hover:text-rose-400"
                       title="Supprimer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -480,16 +449,17 @@ export function TopCapBanner({ onOpenSettings, onOpenAuth }: TopCapBannerProps) 
             })}
 
             {pendingDecisions.length === 0 && resolvedDecisions.length > 0 && (
-              <div className="flex items-center justify-between rounded-lg border border-[#1E2638] bg-[#121722]/60 px-3 py-1.5 text-xs text-[#8B9BB4]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                  Sas 48h : {resolvedDecisions.length} décision(s) traitée(s) · dernière :{" "}
-                  <strong className="text-slate-200">{resolvedDecisions[0].title}</strong> (
-                  {resolvedDecisions[0].status === "validated" ? "Validée" : "Abandonnée"})
+              <div className="flex items-center justify-between rounded-xl bg-white/[0.025] px-3.5 py-2 text-xs text-[#8B9BB4]">
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                  <span className="truncate">
+                    Sas 48h : {resolvedDecisions.length} traitée(s) · dernière :{" "}
+                    <strong className="text-slate-200">{resolvedDecisions[0].title}</strong>
+                  </span>
                 </span>
                 <button
                   onClick={() => setShowImpulseList(false)}
-                  className="text-[#8B9BB4] hover:text-slate-200"
+                  className="ml-2 shrink-0 text-[#8B9BB4] hover:text-slate-200"
                 >
                   Masquer
                 </button>

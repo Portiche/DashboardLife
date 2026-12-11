@@ -144,10 +144,10 @@ export function ProjectsExecution() {
     (currentLog.deliverable_done ? 1 : 0);
 
   return (
-    <section className="rounded-2xl border border-[#1E2638] bg-[#121722] p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 text-sky-400">
+    <section className="rounded-2xl border border-white/[0.06] bg-[#121722] p-5 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/10 text-sky-400">
             <Layers className="h-4.5 w-4.5" />
           </div>
           <div>
@@ -160,10 +160,10 @@ export function ProjectsExecution() {
           </div>
         </div>
         <span
-          className={`rounded-full border px-2.5 py-1 font-mono text-xs font-semibold ${
+          className={`rounded-full px-3 py-1 font-mono text-xs font-semibold tabular-nums ${
             ruleCount === 3
-              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-              : "border-sky-500/30 bg-sky-500/10 text-sky-300"
+              ? "bg-emerald-500/15 text-emerald-300"
+              : "bg-sky-500/10 text-sky-300"
           }`}
         >
           1-1-1 : {ruleCount} / 3
@@ -171,16 +171,14 @@ export function ProjectsExecution() {
       </div>
 
       {/* Daily 1-1-1 Rule */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* 1. Action Cash */}
         <div
-          className={`rounded-xl border p-3.5 transition ${
-            currentLog.action_cash_done
-              ? "border-emerald-500/40 bg-emerald-500/5"
-              : "border-[#1E2638] bg-[#0B0E14]"
+          className={`rounded-xl p-4 transition ${
+            currentLog.action_cash_done ? "bg-emerald-500/10" : "bg-white/[0.025]"
           }`}
         >
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2.5 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
               <Banknote className="h-3.5 w-3.5" />
               1. Action Cash
@@ -196,7 +194,7 @@ export function ProjectsExecution() {
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 currentLog.action_cash_done
                   ? "bg-emerald-500 text-[#0B0E14]"
-                  : "border border-[#1E2638] bg-[#121722] text-[#8B9BB4] hover:border-emerald-500/40 hover:text-slate-100"
+                  : "bg-[#0B0E14] text-[#8B9BB4] hover:text-slate-100"
               }`}
             >
               <Check className="h-3.5 w-3.5" />
@@ -213,20 +211,18 @@ export function ProjectsExecution() {
               }))
             }
             placeholder="Ce qui génère ou sécurise du revenu aujourd'hui..."
-            className="w-full resize-none rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-emerald-500/60"
+            className="w-full resize-none rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-emerald-500/60"
           />
         </div>
 
         {/* 2. Bloc Projet + Minuteur */}
         <div
-          className={`rounded-xl border p-3.5 transition ${
-            currentLog.project_block_done
-              ? "border-sky-500/40 bg-sky-500/5"
-              : "border-[#1E2638] bg-[#0B0E14]"
+          className={`rounded-xl p-4 transition ${
+            currentLog.project_block_done ? "bg-sky-500/10" : "bg-white/[0.025]"
           }`}
         >
-          <div className="mb-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider tabular-nums text-sky-400">
               <Clock className="h-3.5 w-3.5" />
               2. Bloc Projet ({currentLog.project_block_minutes}m)
             </span>
@@ -241,7 +237,7 @@ export function ProjectsExecution() {
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 currentLog.project_block_done
                   ? "bg-sky-500 text-[#0B0E14]"
-                  : "border border-[#1E2638] bg-[#121722] text-[#8B9BB4] hover:border-sky-500/40 hover:text-slate-100"
+                  : "bg-[#0B0E14] text-[#8B9BB4] hover:text-slate-100"
               }`}
             >
               <Check className="h-3.5 w-3.5" />
@@ -259,13 +255,13 @@ export function ProjectsExecution() {
               }))
             }
             placeholder="Session ciblée (ex: Structurer offre)..."
-            className="w-full rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-sky-500/60"
+            className="w-full rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-sky-500/60"
           />
 
           {/* Focus Timer */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1E2638] bg-[#121722] px-2.5 py-1.5">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0B0E14] px-3 py-2">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-base font-bold text-sky-300">
+              <span className="font-mono text-base font-bold tabular-nums text-sky-300">
                 {mm}:{ss}
               </span>
               <div className="flex gap-1">
@@ -274,7 +270,7 @@ export function ProjectsExecution() {
                     key={m}
                     type="button"
                     onClick={() => handleSelectDuration(m)}
-                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
                       durationMin === m
                         ? "bg-sky-500/20 text-sky-300"
                         : "text-[#8B9BB4] hover:text-slate-200"
@@ -290,7 +286,7 @@ export function ProjectsExecution() {
               <button
                 type="button"
                 onClick={() => setTimerRunning((r) => !r)}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-sky-500/20 text-sky-300 hover:bg-sky-500/30"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/30"
                 title={timerRunning ? "Pause" : "Démarrer"}
               >
                 {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -298,7 +294,7 @@ export function ProjectsExecution() {
               <button
                 type="button"
                 onClick={handleResetTimer}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#1E2638] text-[#8B9BB4] hover:text-slate-200"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#8B9BB4] hover:bg-white/[0.06] hover:text-slate-200"
                 title="Réinitialiser"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -306,7 +302,7 @@ export function ProjectsExecution() {
               <button
                 type="button"
                 onClick={handleCompleteSessionNow}
-                className="rounded-md bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/25"
+                className="rounded-lg bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/25"
                 title="Clôturer et enregistrer les minutes"
               >
                 +Log
@@ -317,13 +313,11 @@ export function ProjectsExecution() {
 
         {/* 3. Livrable Fait > Parfait */}
         <div
-          className={`rounded-xl border p-3.5 transition ${
-            currentLog.deliverable_done
-              ? "border-cyan-500/40 bg-cyan-500/5"
-              : "border-[#1E2638] bg-[#0B0E14]"
+          className={`rounded-xl p-4 transition ${
+            currentLog.deliverable_done ? "bg-cyan-500/10" : "bg-white/[0.025]"
           }`}
         >
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2.5 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-cyan-400">
               <PackageCheck className="h-3.5 w-3.5" />
               3. Livrable « Fait &gt; Parfait »
@@ -339,7 +333,7 @@ export function ProjectsExecution() {
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 currentLog.deliverable_done
                   ? "bg-cyan-500 text-[#0B0E14]"
-                  : "border border-[#1E2638] bg-[#121722] text-[#8B9BB4] hover:border-cyan-500/40 hover:text-slate-100"
+                  : "bg-[#0B0E14] text-[#8B9BB4] hover:text-slate-100"
               }`}
             >
               <Check className="h-3.5 w-3.5" />
@@ -356,24 +350,24 @@ export function ProjectsExecution() {
               }))
             }
             placeholder="1 tâche concrète finalisée et sortie aujourd'hui..."
-            className="w-full resize-none rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-cyan-500/60"
+            className="w-full resize-none rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 placeholder-[#8B9BB4]/50 outline-none focus:border-cyan-500/60"
           />
         </div>
       </div>
 
       {/* Active Projects (Visual Limit of 2) */}
-      <div className="mt-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-6">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FolderKanban className="h-4 w-4 text-sky-400" />
-            <h3 className="text-sm font-semibold text-slate-100">
+            <h3 className="text-sm font-semibold tabular-nums text-slate-100">
               Projets en focus ({activeProjects.length} / 2 actifs max)
             </h3>
           </div>
           <button
             type="button"
             onClick={() => setShowAddProject((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#1E2638] bg-[#0B0E14] px-2.5 py-1.5 text-xs font-medium text-sky-300 hover:border-sky-500/40"
+            className="inline-flex items-center gap-1 rounded-xl bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-sky-300 hover:bg-white/[0.08]"
           >
             <Plus className="h-3.5 w-3.5" />
             Nouveau projet
@@ -381,7 +375,7 @@ export function ProjectsExecution() {
         </div>
 
         {limitNotice && (
-          <div className="mb-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <div className="mb-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
             {limitNotice}
           </div>
         )}
@@ -389,23 +383,23 @@ export function ProjectsExecution() {
         {showAddProject && (
           <form
             onSubmit={handleCreateProject}
-            className="mb-3 rounded-xl border border-sky-500/30 bg-[#0B0E14] p-3.5"
+            className="mb-4 rounded-xl bg-white/[0.03] p-4"
           >
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <input
                 type="text"
                 required
                 value={projName}
                 onChange={(e) => setProjName(e.target.value)}
                 placeholder="Nom du projet..."
-                className="rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 text-sm text-slate-100 outline-none focus:border-sky-500/60"
+                className="rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 outline-none focus:border-sky-500/60"
               />
               <input
                 type="text"
                 value={projNext}
                 onChange={(e) => setProjNext(e.target.value)}
                 placeholder="Prochaine action concrète..."
-                className="rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 text-sm text-slate-100 outline-none focus:border-sky-500/60"
+                className="rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-sm text-slate-100 outline-none focus:border-sky-500/60"
               />
             </div>
             <input
@@ -413,9 +407,9 @@ export function ProjectsExecution() {
               value={projDesc}
               onChange={(e) => setProjDesc(e.target.value)}
               placeholder="Objectif / critère de fin..."
-              className="mt-2 w-full rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-2 text-xs text-slate-200 outline-none focus:border-sky-500/60"
+              className="mt-2.5 w-full rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-xs text-slate-200 outline-none focus:border-sky-500/60"
             />
-            <div className="mt-2.5 flex justify-end gap-2">
+            <div className="mt-3 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowAddProject(false)}
@@ -425,7 +419,7 @@ export function ProjectsExecution() {
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-[#0B0E14] hover:bg-sky-400"
+                className="rounded-xl bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-[#0B0E14] hover:bg-sky-400"
               >
                 Créer le projet
               </button>
@@ -434,11 +428,11 @@ export function ProjectsExecution() {
         )}
 
         {/* 2 Featured Active Project Slots */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {activeProjects.slice(0, 2).map((proj) => (
             <div
               key={proj.id}
-              className="rounded-xl border border-sky-500/30 bg-[#0B0E14] p-4"
+              className="rounded-xl border border-sky-500/20 bg-white/[0.025] p-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -458,7 +452,7 @@ export function ProjectsExecution() {
                     onChange={(e) =>
                       handleStatusChange(proj.id, e.target.value as ProjectStatus)
                     }
-                    className="rounded-md border border-[#1E2638] bg-[#121722] px-2 py-1 text-[11px] font-medium text-sky-300 outline-none"
+                    className="rounded-lg bg-[#0B0E14] px-2 py-1 text-[11px] font-medium text-sky-300 outline-none"
                   >
                     {(Object.keys(STATUS_LABELS) as ProjectStatus[]).map((s) => (
                       <option key={s} value={s}>
@@ -477,10 +471,10 @@ export function ProjectsExecution() {
                 </div>
               </div>
 
-              <div className="mt-3">
-                <div className="mb-1 flex items-center justify-between text-xs">
+              <div className="mt-3.5">
+                <div className="mb-1.5 flex items-center justify-between text-xs">
                   <span className="text-[#8B9BB4]">Avancement</span>
-                  <span className="font-mono font-semibold text-sky-300">
+                  <span className="font-mono font-semibold tabular-nums text-sky-300">
                     {proj.progress} %
                   </span>
                 </div>
@@ -500,7 +494,7 @@ export function ProjectsExecution() {
                 />
               </div>
 
-              <div className="mt-3">
+              <div className="mt-3.5">
                 <label className="text-[11px] text-[#8B9BB4]">Prochaine action</label>
                 <input
                   type="text"
@@ -512,14 +506,14 @@ export function ProjectsExecution() {
                     }))
                   }
                   placeholder="Prochaine micro-étape..."
-                  className="mt-1 w-full rounded-lg border border-[#1E2638] bg-[#121722] px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-sky-500/60"
+                  className="mt-1 w-full rounded-xl border border-white/[0.06] bg-[#0B0E14] px-3 py-2 text-xs text-slate-200 outline-none focus:border-sky-500/60"
                 />
               </div>
             </div>
           ))}
 
           {activeProjects.length === 0 && (
-            <div className="col-span-full rounded-xl border border-dashed border-[#1E2638] bg-[#0B0E14]/50 p-6 text-center text-xs text-[#8B9BB4]">
+            <div className="col-span-full rounded-xl border border-dashed border-white/[0.08] bg-white/[0.015] p-6 text-center text-xs text-[#8B9BB4]">
               Aucun projet actif. Créez jusqu&apos;à 2 projets prioritaires maximum.
             </div>
           )}
@@ -527,27 +521,27 @@ export function ProjectsExecution() {
 
         {/* Paused / Completed Backlog */}
         {otherProjects.length > 0 && (
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-4 space-y-2">
             <p className="text-[11px] font-medium uppercase tracking-wider text-[#8B9BB4]">
               En pause / Terminés ({otherProjects.length})
             </p>
             {otherProjects.map((proj) => (
               <div
                 key={proj.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1E2638] bg-[#0B0E14] px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.025] px-3.5 py-2.5 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                       proj.status === "completed"
                         ? "bg-emerald-500/15 text-emerald-300"
-                        : "bg-[#1E2638] text-[#8B9BB4]"
+                        : "bg-white/[0.06] text-[#8B9BB4]"
                     }`}
                   >
                     {STATUS_LABELS[proj.status]}
                   </span>
                   <span className="truncate font-medium text-slate-200">{proj.name}</span>
-                  <span className="font-mono text-[#8B9BB4]">{proj.progress}%</span>
+                  <span className="font-mono tabular-nums text-[#8B9BB4]">{proj.progress}%</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <select
@@ -555,7 +549,7 @@ export function ProjectsExecution() {
                     onChange={(e) =>
                       handleStatusChange(proj.id, e.target.value as ProjectStatus)
                     }
-                    className="rounded border border-[#1E2638] bg-[#121722] px-2 py-0.5 text-[11px] text-slate-200 outline-none"
+                    className="rounded-lg bg-[#0B0E14] px-2 py-1 text-[11px] text-slate-200 outline-none"
                   >
                     {(Object.keys(STATUS_LABELS) as ProjectStatus[]).map((s) => (
                       <option key={s} value={s}>
