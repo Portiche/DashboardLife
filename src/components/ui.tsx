@@ -509,7 +509,9 @@ export function Modal({
   children,
   footer,
   size = "md",
+  closeOnBackdrop = true,
 }: {
+  closeOnBackdrop?: boolean;
   open: boolean;
   onClose: () => void;
   title: React.ReactNode;
@@ -534,7 +536,7 @@ export function Modal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
-      onMouseDown={onClose}
+      onMouseDown={closeOnBackdrop ? onClose : undefined}
     >
       <div
         role="dialog"

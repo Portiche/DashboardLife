@@ -7,7 +7,15 @@ import { Button, cx, Field, IconButton, inputClass, Modal, Segmented, TextArea }
 
 type Section = "general" | "habits" | "finance" | "data";
 
-export function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SettingsModal({
+  open,
+  onClose,
+  onOpenGuide,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onOpenGuide: () => void;
+}) {
   const { data, updateSettings, loadDemoData, clearAllData, exportJson, importJson } = useCockpit();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [section, setSection] = useState<Section>("general");
@@ -85,7 +93,10 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
               options={[25, 45, 60, 90].map((m) => ({ value: String(m), label: `${m} min` }))}
             />
           </Field>
-          <p className="text-xs text-muted">Les phases de ton plan se gèrent dans l&apos;onglet Objectifs.</p>
+          <p className="text-xs text-muted">Tes étapes et tes repères se gèrent dans l&apos;onglet Mon plan.</p>
+          <Button size="sm" variant="secondary" onClick={onOpenGuide}>
+            Revoir le guide de démarrage
+          </Button>
         </div>
       )}
 

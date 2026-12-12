@@ -140,21 +140,40 @@ export function computeHabitStreaks(
   return result;
 }
 
+/** Priorités du jour réellement définies (texte saisi ou cochée). */
+export function getDefinedPriorities(log: DailyLog) {
+  return [
+    { text: log.action_cash, done: log.action_cash_done },
+    { text: log.project_block, done: log.project_block_done },
+    { text: log.deliverable, done: log.deliverable_done },
+  ].filter((p) => p.text.trim() || p.done);
+}
+
+/** Toutes les priorités définies sont faites (et au moins une). */
+export function allPrioritiesDone(log: DailyLog): boolean {
+  const defined = getDefinedPriorities(log);
+  return defined.length > 0 && defined.every((p) => p.done);
+}
+
+/**
+ * Score du jour = habitudes cochées + priorités tenues + bilan du soir fait.
+ * Seules les priorités écrites comptent : une seule priorité tenue = 100 % de ce bloc.
+ */
 export function computeDailyDisciplineScore(
   log: DailyLog | undefined,
   activeHabits: HabitDefinition[]
 ): { scorePct: number; level: 0 | 1 | 2 | 3 | 4; completedCount: number; totalCount: number } {
   if (!log) {
-    return { scorePct: 0, level: 0, completedCount: 0, totalCount: activeHabits.length + 3 };
+    return { scorePct: 0, level: 0, completedCount: 0, totalCount: activeHabits.length + 2 };
   }
   const habitHits = activeHabits.filter((h) => Boolean(log.habits_completed?.[h.id])).length;
-  const execHits =
-    (log.action_cash_done ? 1 : 0) +
-    (log.project_block_done ? 1 : 0) +
-    (log.deliverable_done ? 1 : 0);
+  const prios = getDefinedPriorities(log);
+  const prioTotal = Math.max(1, prios.length);
+  const prioDone = prios.filter((p) => p.done).length;
+  const reviewDone = log.mood !== null ? 1 : 0;
 
-  const totalCount = Math.max(1, activeHabits.length + 3);
-  const completedCount = habitHits + execHits;
+  const totalCount = activeHabits.length + prioTotal + 1;
+  const completedCount = habitHits + prioDone + reviewDone;
   const scorePct = Math.round((completedCount / totalCount) * 100);
 
   let level: 0 | 1 | 2 | 3 | 4 = 0;
@@ -200,7 +219,7 @@ export function buildAnnualHeatmap(
           scorePct: 0,
           level: 0,
           completedCount: 0,
-          totalCount: activeHabits.length + 3,
+          totalCount: activeHabits.length + 2,
         });
       } else {
         const res = computeDailyDisciplineScore(dailyLogs[date], activeHabits);
@@ -337,39 +356,36 @@ export function formatJournalMarkdownExport(
   habits: HabitDefinition[],
   phaseName?: string
 ): string {
-  const yesNo = (v: boolean | null) =>
-    v === true ? "Oui" : v === false ? "Non" : "Non renseigné";
-
+  const yesNo = (v: boolean | null) => (v === true ? "Oui" : v === false ? "Non" : "—");
   const activeHabits = habits.filter((h) => !h.archived);
   const habitsLines = activeHabits
     .map((h) => `- [${log.habits_completed?.[h.id] ? "x" : " "}] ${h.label}`)
     .join("\n");
+  const prios = getDefinedPriorities(log)
+    .map((p) => `- [${p.done ? "x" : " "}] ${p.text || "—"}`)
+    .join("\n");
 
-  return `# Bilan Cockpit — ${formatFullDateFr(log.date)}
-${phaseName ? `> Cap actif : **${phaseName}**\n` : ""}
-## Énergie & Corps
-- Coucher : ${log.bedtime || "—"} | Sommeil : ${log.sleep_hours ?? "—"} h | Énergie : ${log.energy ?? "—"}/10
+  return `# Ma journée — ${formatFullDateFr(log.date)}
+${phaseName ? `> Étape en cours : **${phaseName}**\n` : ""}
+## Matin
+- Sommeil : ${log.sleep_hours ?? "—"} h · Énergie : ${log.energy ?? "—"}/10
 
-## Habitudes du jour
-${habitsLines || "- Aucune habitude configurée"}
+## Mes priorités
+${prios || "- Aucune priorité définie"}
 
-## Règle 1-1-1 (Exécution)
-- [${log.action_cash_done ? "x" : " "}] **Action Cash** : ${log.action_cash || "—"}
-- [${log.project_block_done ? "x" : " "}] **Bloc Projet** (${log.project_block_minutes} min) : ${log.project_block || "—"}
-- [${log.deliverable_done ? "x" : " "}] **Livrable (Fait > Parfait)** : ${log.deliverable || "—"}
+## Habitudes
+${habitsLines || "- Aucune habitude"}
 
-## Radar Mental
-- Moral : **${log.mood ?? "—"}/10**
-- Clarté mentale : **${log.clarity ?? "—"}/10**
-- Stress : **${log.stress ?? "—"}/10**
+## Soir
+- Moral : ${log.mood ?? "—"}/10 · Stress : ${log.stress ?? "—"}/10
+- J'ai fait quelque chose pour moi : ${yesNo(log.q_acted_for_self)}
+- J'ai parlé à quelqu'un qui compte : ${yesNo(log.q_contacted_loved_one)}
+- J'ai avancé sur mon plan : ${yesNo(log.q_aligned_with_plan)}
 
-## Questions d'alignement
-1. Agi pour moi aujourd'hui : **${yesNo(log.q_acted_for_self)}**
-2. Pris des nouvelles d'un proche / ami : **${yesNo(log.q_contacted_loved_one)}**
-3. Resté aligné avec mon plan : **${yesNo(log.q_aligned_with_plan)}**
+**Fier de :** ${log.win || "—"}
+**Merci pour :** ${log.gratitude || "—"}
 
-## Note courte du soir
-${log.evening_note?.trim() ? log.evening_note.trim() : "_Aucune note saisie._"}
+${log.evening_note?.trim() || ""}
 `;
 }
 
@@ -492,7 +508,7 @@ export function computePeriodStats(
     if (typeof log.mood === "number") acc.mood.push(log.mood);
     if (typeof log.stress === "number") acc.stress.push(log.stress);
     focusMinutes += log.project_block_minutes || 0;
-    if (log.action_cash_done && log.project_block_done && log.deliverable_done) fullExecDays++;
+    if (allPrioritiesDone(log)) fullExecDays++;
     for (const h of active) {
       habitSlots++;
       if (log.habits_completed?.[h.id]) habitHits++;

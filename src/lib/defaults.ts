@@ -1,4 +1,5 @@
 import type {
+  Anchors,
   CockpitData,
   CockpitSettings,
   DailyLog,
@@ -16,21 +17,24 @@ export function createDefaultSettings(referenceDateKey = "2026-01-01"): CockpitS
     phases: [
       {
         id: "phase-1",
-        name: "Phase 1 : Transition & Clôture",
-        subtitle: "Boucler l'en-cours et stabiliser le rythme",
+        name: "Souffler et stabiliser",
+        subtitle: "Retrouver un rythme : sommeil, sport, entourage",
         target_date: addDays(today, 30),
+        steps: [],
       },
       {
         id: "phase-2",
-        name: "Phase 2 : Préparation & Épargne",
-        subtitle: "Accumuler le matelas et structurer les actifs",
-        target_date: addDays(today, 105),
+        name: "Construire",
+        subtitle: "Un revenu stable et une épargne qui monte chaque mois",
+        target_date: addDays(today, 120),
+        steps: [],
       },
       {
         id: "phase-3",
-        name: "Phase 3 : Départ & Charbon",
-        subtitle: "Exécution pure et lancement terrain",
-        target_date: addDays(today, 195),
+        name: "Passer à l'action",
+        subtitle: "Le projet qui compte vraiment, lancé pour de bon",
+        target_date: addDays(today, 210),
+        steps: [],
       },
     ],
     finance_initial_balance: 0,
@@ -46,8 +50,27 @@ export function createDefaultSettings(referenceDateKey = "2026-01-01"): CockpitS
     ],
     timer_default_minutes: 45,
     vision: "",
+    anchors: createDefaultAnchors(),
     updated_at: `${today}T00:00:00.000Z`,
   };
+}
+
+export const SUGGESTED_RULES = [
+  "Aucune grande décision sans 48 h de recul.",
+  "Pas de message important après deux verres.",
+  "Fait > parfait : je sors des choses imparfaites.",
+  "Quand ça ne va pas, j'appelle quelqu'un au lieu de m'isoler.",
+  "Je choisis un lieu pour ce que j'y construis, pas pour ce que je fuis.",
+];
+
+export function createDefaultAnchors(): Anchors {
+  return { rules: [], truths: [], people: [] };
+}
+
+export function normalizeAnchors(raw: unknown): Anchors {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Anchors>;
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  return { rules: list(r.rules), truths: list(r.truths), people: list(r.people) };
 }
 
 export function createEmptyDailyLog(dateKey: string): DailyLog {
@@ -141,7 +164,11 @@ export function normalizeCockpitData(
   }
 
   return {
-    settings: { ...base.settings, ...(parsed.settings ?? {}) },
+    settings: {
+      ...base.settings,
+      ...(parsed.settings ?? {}),
+      anchors: normalizeAnchors(parsed.settings?.anchors),
+    },
     impulse_decisions: Array.isArray(parsed.impulse_decisions) ? parsed.impulse_decisions : [],
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
     daily_logs,
@@ -174,6 +201,23 @@ export function generateDemoData(): CockpitData {
   settings.finance_initial_balance = 1450;
   settings.vision =
     "Construire une vie libre et stable : 20 k€ de côté, une activité qui tourne, et un corps en forme.";
+  settings.anchors = {
+    rules: SUGGESTED_RULES.slice(0, 4),
+    truths: [
+      "Je me sens bien quand j'arrive quelque part de nouveau et que je rencontre du monde.",
+      "J'attends souvent le « bon moment » : décider vite me réussit mieux.",
+    ],
+    people: ["Maman", "Mon frère", "Un ami proche"],
+  };
+  settings.phases[0].steps = [
+    { id: "s1", label: "Dormir à heures fixes", done: true },
+    { id: "s2", label: "Prendre rendez-vous avec un psy", done: false },
+    { id: "s3", label: "Reprendre le sport 3 fois par semaine", done: false },
+  ];
+  settings.phases[1].steps = [
+    { id: "s4", label: "Trouver un job stable", done: false },
+    { id: "s5", label: "Atteindre 3 000 € d'épargne", done: false },
+  ];
 
   // 1. Impulse decisions (1 locked in 48h cooling, 1 unlocked ready to resolve)
   const lockedCreated = new Date(now.getTime() - 14 * 3600 * 1000); // 14h ago -> 34h left

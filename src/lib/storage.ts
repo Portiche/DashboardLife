@@ -9,6 +9,7 @@ import type {
 } from "@/types/cockpit";
 import {
   createEmptyCockpitData,
+  normalizeAnchors,
   normalizeCockpitData,
   normalizeDailyLog,
   normalizeProject,
@@ -48,34 +49,28 @@ export function saveLocalCockpitData(data: CockpitData): void {
  * appliquée.
  * ------------------------------------------------------------------------- */
 
-const V2_COLUMNS: Record<string, string[]> = {
-  cockpit_settings: ["vision"],
-  daily_logs: ["intention", "win", "gratitude"],
-  projects: ["deadline"],
-  weekly_reviews: ["wins", "lessons", "rating"],
-};
+/** Colonnes absentes détectées côté Supabase, par table. */
+const missingColumns: Record<string, Set<string>> = {};
 
-const legacyTables = new Set<string>();
-
-function isMissingColumnError(err: { code?: string; message?: string } | null) {
-  if (!err) return false;
-  return (
-    err.code === "PGRST204" ||
-    err.code === "42703" ||
-    /column .* (does not exist|could not find)|Could not find the '.*' column/i.test(
-      err.message ?? ""
-    )
-  );
+function parseMissingColumn(err: { code?: string; message?: string } | null): string | null {
+  if (!err) return null;
+  const msg = err.message ?? "";
+  const m =
+    msg.match(/Could not find the '([^']+)' column/i) ?? msg.match(/column "?([a-z_]+)"? .*does not exist/i);
+  if (m) return m[1];
+  return null;
 }
 
-function stripV2<T extends Record<string, unknown>>(table: string, row: T): T {
+function strip<T extends Record<string, unknown>>(table: string, row: T): T {
+  const missing = missingColumns[table];
+  if (!missing || missing.size === 0) return row;
   const copy = { ...row };
-  for (const col of V2_COLUMNS[table] ?? []) delete copy[col];
+  for (const col of missing) delete copy[col];
   return copy;
 }
 
 export function isLegacySchemaDetected(): boolean {
-  return legacyTables.size > 0;
+  return Object.values(missingColumns).some((s) => s.size > 0);
 }
 
 async function writeRows(
@@ -89,17 +84,14 @@ async function writeRows(
   const run = (payload: Record<string, unknown>[]) =>
     mode === "upsert" ? client.from(table).upsert(payload) : client.from(table).insert(payload);
 
-  const prepared = legacyTables.has(table) ? rows.map((r) => stripV2(table, r)) : rows;
-  const { error } = await run(prepared);
-  if (!error) return;
-
-  if (!legacyTables.has(table) && isMissingColumnError(error)) {
-    legacyTables.add(table);
-    const retry = await run(rows.map((r) => stripV2(table, r)));
-    if (retry.error) throw retry.error;
-    return;
+  // Retente en retirant une à une les colonnes inconnues (migration pas encore appliquée).
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { error } = await run(rows.map((r) => strip(table, r)));
+    if (!error) return;
+    const col = parseMissingColumn(error);
+    if (!col || !(col in rows[0]) || missingColumns[table]?.has(col)) throw error;
+    (missingColumns[table] ??= new Set()).add(col);
   }
-  throw error;
 }
 
 function settingsRow(userId: string, settings: CockpitSettings) {
@@ -112,6 +104,7 @@ function settingsRow(userId: string, settings: CockpitSettings) {
     habits: settings.habits,
     timer_default_minutes: settings.timer_default_minutes,
     vision: settings.vision,
+    anchors: settings.anchors,
     updated_at: new Date().toISOString(),
   };
 }
@@ -169,6 +162,7 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
         habits: Array.isArray(s.habits) && s.habits.length > 0 ? s.habits : base.settings.habits,
         timer_default_minutes: Number(s.timer_default_minutes ?? 45),
         vision: s.vision ?? "",
+        anchors: normalizeAnchors(s.anchors),
         updated_at: s.updated_at ?? new Date().toISOString(),
       }
     : base.settings;

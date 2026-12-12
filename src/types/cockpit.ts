@@ -1,8 +1,26 @@
+export type PlanStep = {
+  id: string;
+  label: string;
+  done: boolean;
+};
+
 export type PhaseConfig = {
   id: string;
   name: string;
   subtitle: string;
   target_date: string; // YYYY-MM-DD
+  /** Étapes concrètes de la phase (stockées dans le jsonb `phases`). */
+  steps?: PlanStep[];
+};
+
+/** Repères personnels, relus quand ça ne va pas. */
+export type Anchors = {
+  /** Mes règles de vie (ex. : pas de grande décision sans 48 h). */
+  rules: string[];
+  /** Ce que je sais de moi (schémas, forces). */
+  truths: string[];
+  /** Les personnes que je peux appeler. */
+  people: string[];
 };
 
 export type FinanceMilestone = {
@@ -26,13 +44,17 @@ export type CockpitSettings = {
   timer_default_minutes: number;
   /** "Mon pourquoi" : phrase affichée chaque jour pour garder le cap. */
   vision: string;
+  anchors: Anchors;
   updated_at: string;
 };
 
 export type ImpulseCategory =
+  | "Partir / déménager"
+  | "Travail"
+  | "Relation"
+  | "Achat important"
   | "Déménagement"
   | "Changement de cap"
-  | "Achat important"
   | "Autre";
 
 export type ImpulseStatus = "pending" | "validated" | "abandoned";
@@ -124,4 +146,4 @@ export type CockpitData = {
 
 export type SyncStatus = "local" | "syncing" | "synced" | "error" | "auth_required";
 
-export type CockpitTab = "today" | "goals" | "finances" | "progress";
+export type CockpitTab = "today" | "plan" | "finances" | "progress";

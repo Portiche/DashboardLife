@@ -108,7 +108,7 @@ export function ProgressView({ onOpenDay }: { onOpenDay: (date: string) => void 
           delta={<Delta value={d(cur.habitRate, prev.habitRate)} suffix=" pt" digits={0} />}
         />
         <Stat
-          label="Jours 1-1-1"
+          label="Priorités tenues"
           value={`${cur.fullExecDays}/${days}`}
           delta={<Delta value={cur.fullExecDays - prev.fullExecDays} digits={0} />}
         />
@@ -435,7 +435,7 @@ function WeeklyReviewCard() {
     >
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <Stat label="Score moyen" value={stats.avgScore !== null ? `${stats.avgScore} %` : "—"} tone={stats.avgScore !== null && stats.avgScore >= DISCIPLINE_THRESHOLD_PCT ? "good" : "neutral"} />
-        <Stat label="Jours 1-1-1" value={`${stats.fullExecDays}/7`} />
+        <Stat label="Priorités tenues" value={`${stats.fullExecDays}/7`} />
         <Stat label="Focus" value={`${(stats.focusMinutes / 60).toFixed(1)} h`} tone="focus" />
         <Stat
           label="Épargne nette"

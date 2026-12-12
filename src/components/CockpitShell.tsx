@@ -4,9 +4,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  CircleHelp,
   Cloud,
   CloudOff,
+  LifeBuoy,
   LineChart,
+  Map,
   Plus,
   RefreshCw,
   Settings,
@@ -19,7 +22,9 @@ import { FocusTimerProvider, useFocusTimer } from "@/context/FocusTimerContext";
 import type { CockpitTab } from "@/types/cockpit";
 import { addDays, formatFullDateFr, formatShortDateFr } from "@/lib/date";
 import { TodayView } from "./TodayView";
-import { GoalsView } from "./GoalsView";
+import { PlanView } from "./PlanView";
+import { SosModal } from "./SosModal";
+import { GUIDE_STORAGE_KEY, OnboardingModal } from "./OnboardingModal";
 import { FinanceView } from "./FinanceView";
 import { ProgressView } from "./ProgressView";
 import { SettingsModal } from "./SettingsModal";
@@ -33,10 +38,10 @@ const TABS: Array<{
   hint: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "today", label: "Aujourd'hui", hint: "Ta routine du jour", icon: Sun },
-  { id: "goals", label: "Objectifs", hint: "Cap, projets, décisions", icon: Target },
+  { id: "today", label: "Aujourd'hui", hint: "Un jour à la fois", icon: Sun },
+  { id: "plan", label: "Mon plan", hint: "Pourquoi, étapes et repères", icon: Map },
   { id: "finances", label: "Finances", hint: "Épargne et dépenses", icon: Wallet },
-  { id: "progress", label: "Progression", hint: "Tendances et bilan", icon: LineChart },
+  { id: "progress", label: "Progrès", hint: "Tendances, bilan et victoires", icon: LineChart },
 ];
 
 function SyncPill({ onOpenAuth, compact = false }: { onOpenAuth: () => void; compact?: boolean }) {
@@ -137,6 +142,14 @@ function CockpitWorkspace() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [txOpen, setTxOpen] = useState(false);
+  const [sosOpen, setSosOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  // Guide de démarrage à la première visite
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!window.localStorage.getItem(GUIDE_STORAGE_KEY)) queueMicrotask(() => setGuideOpen(true));
+  }, [hydrated]);
 
   // Mémorise l'onglet dans l'URL (#finances…) pour garder sa place au rechargement
   useEffect(() => {
@@ -213,8 +226,17 @@ function CockpitWorkspace() {
 
         <button
           type="button"
+          onClick={() => setSosOpen(true)}
+          className="mt-6 flex items-center gap-2 rounded-xl border border-info/25 bg-info/[0.06] px-3 py-2.5 text-sm text-info transition hover:bg-info/[0.12]"
+        >
+          <LifeBuoy className="h-4 w-4" />
+          <span className="flex-1 text-left">Coup de mou ?</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setTxOpen(true)}
-          className="mt-6 flex items-center gap-2 rounded-xl border border-dashed border-line px-3 py-2.5 text-sm text-muted transition hover:border-line-strong hover:text-ink"
+          className="mt-2 flex items-center gap-2 rounded-xl border border-dashed border-line px-3 py-2.5 text-sm text-muted transition hover:border-line-strong hover:text-ink"
         >
           <Plus className="h-4 w-4" />
           <span className="flex-1 text-left">Mouvement €</span>
@@ -222,6 +244,14 @@ function CockpitWorkspace() {
         </button>
 
         <div className="mt-auto space-y-1 border-t border-line pt-4">
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-xs text-muted transition hover:bg-white/[0.05] hover:text-ink"
+          >
+            <CircleHelp className="h-3.5 w-3.5" />
+            Comment ça marche ?
+          </button>
           <SyncPill onOpenAuth={() => setAuthOpen(true)} />
           <button
             type="button"
@@ -248,6 +278,14 @@ function CockpitWorkspace() {
               <TimerChip onClick={() => goTo("today", "focus")} />
               {showDayNav && <DayNavigator />}
               <div className="flex items-center lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => setSosOpen(true)}
+                  aria-label="Coup de mou"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl text-info transition hover:bg-white/[0.05]"
+                >
+                  <LifeBuoy className="h-4 w-4" />
+                </button>
                 <SyncPill compact onOpenAuth={() => setAuthOpen(true)} />
                 <button
                   type="button"
@@ -264,8 +302,8 @@ function CockpitWorkspace() {
 
         <main className="mx-auto max-w-5xl px-4 pt-5 pb-32 sm:px-6 lg:pb-16">
           <div key={activeTab} className="animate-fade-up">
-            {activeTab === "today" && <TodayView onNavigate={goTo} onAddTransaction={() => setTxOpen(true)} />}
-            {activeTab === "goals" && <GoalsView />}
+            {activeTab === "today" && <TodayView onNavigate={goTo} onOpenSos={() => setSosOpen(true)} />}
+            {activeTab === "plan" && <PlanView />}
             {activeTab === "finances" && <FinanceView onAddTransaction={() => setTxOpen(true)} />}
             {activeTab === "progress" && (
               <ProgressView
@@ -304,7 +342,16 @@ function CockpitWorkspace() {
         </div>
       </nav>
 
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onOpenGuide={() => {
+          setSettingsOpen(false);
+          setGuideOpen(true);
+        }}
+      />
+      <SosModal open={sosOpen} onClose={() => setSosOpen(false)} onNavigate={goTo} />
+      <OnboardingModal open={guideOpen} onClose={() => setGuideOpen(false)} />
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
       <QuickTransactionModal open={txOpen} onClose={() => setTxOpen(false)} />
     </div>

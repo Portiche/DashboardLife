@@ -16,6 +16,7 @@ create table if not exists public.cockpit_settings (
   habits jsonb not null default '[]'::jsonb,
   timer_default_minutes integer not null default 45,
   vision text not null default '',
+  anchors jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
