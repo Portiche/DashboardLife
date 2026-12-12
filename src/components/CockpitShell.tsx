@@ -1,124 +1,347 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  Activity,
-  Brain,
-  CalendarCheck2,
-  LayoutDashboard,
-  Layers,
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  CloudOff,
+  LineChart,
+  Plus,
+  RefreshCw,
+  Settings,
+  Sun,
+  Target,
   Wallet,
 } from "lucide-react";
-import { CockpitProvider } from "@/context/CockpitContext";
+import { CockpitProvider, useCockpit } from "@/context/CockpitContext";
+import { FocusTimerProvider, useFocusTimer } from "@/context/FocusTimerContext";
 import type { CockpitTab } from "@/types/cockpit";
-import { TopCapBanner } from "./TopCapBanner";
-import { CockpitOverview } from "./CockpitOverview";
-import { FinanceTracker } from "./FinanceTracker";
-import { EnergyDiscipline } from "./EnergyDiscipline";
-import { ProjectsExecution } from "./ProjectsExecution";
-import { EveningJournal } from "./EveningJournal";
-import { WeeklyReview } from "./WeeklyReview";
+import { addDays, formatFullDateFr, formatShortDateFr } from "@/lib/date";
+import { TodayView } from "./TodayView";
+import { GoalsView } from "./GoalsView";
+import { FinanceView } from "./FinanceView";
+import { ProgressView } from "./ProgressView";
 import { SettingsModal } from "./SettingsModal";
 import { AuthModal } from "./AuthModal";
+import { QuickTransactionModal } from "./QuickTransactionModal";
+import { cx } from "./ui";
 
 const TABS: Array<{
   id: CockpitTab;
   label: string;
-  shortLabel: string;
+  hint: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "cockpit", label: "Cockpit Global", shortLabel: "Cockpit", icon: LayoutDashboard },
-  { id: "projects", label: "Projets & 1-1-1", shortLabel: "1-1-1", icon: Layers },
-  { id: "energy", label: "Énergie & Corps", shortLabel: "Énergie", icon: Activity },
-  { id: "finance", label: "Finances", shortLabel: "Épargne", icon: Wallet },
-  { id: "journal", label: "Journal Soir", shortLabel: "Soir", icon: Brain },
-  { id: "weekly", label: "Bilan Hebdo", shortLabel: "Hebdo", icon: CalendarCheck2 },
+  { id: "today", label: "Aujourd'hui", hint: "Ta routine du jour", icon: Sun },
+  { id: "goals", label: "Objectifs", hint: "Cap, projets, décisions", icon: Target },
+  { id: "finances", label: "Finances", hint: "Épargne et dépenses", icon: Wallet },
+  { id: "progress", label: "Progression", hint: "Tendances et bilan", icon: LineChart },
 ];
 
-function CockpitWorkspace() {
-  const [activeTab, setActiveTab] = useState<CockpitTab>("cockpit");
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
+function SyncPill({ onOpenAuth, compact = false }: { onOpenAuth: () => void; compact?: boolean }) {
+  const { syncStatus, user, supabaseEnabled, forceRefreshRemote } = useCockpit();
+
+  const map = {
+    synced: { dot: "bg-good", label: "Synchronisé", icon: Cloud },
+    syncing: { dot: "bg-info", label: "Synchro…", icon: RefreshCw },
+    auth_required: { dot: "bg-warn", label: "Se connecter", icon: CloudOff },
+    error: { dot: "bg-bad", label: "Erreur de synchro", icon: CloudOff },
+    local: { dot: "bg-faint", label: supabaseEnabled ? "Local" : "Mode local", icon: CloudOff },
+  } as const;
+  const s = map[syncStatus];
+  const Icon = s.icon;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#0B0E14] pb-24 text-[#E6EDF7] md:pb-12">
-      <TopCapBanner
-        onOpenSettings={() => setSettingsOpen(true)}
-        onOpenAuth={() => setAuthOpen(true)}
-      />
+    <button
+      type="button"
+      onClick={() => (syncStatus === "synced" ? void forceRefreshRemote() : onOpenAuth())}
+      title={syncStatus === "synced" ? `Connecté (${user?.email ?? "cloud"}) · cliquer pour actualiser` : s.label}
+      className={cx(
+        "inline-flex items-center gap-2 rounded-xl text-xs text-muted transition hover:bg-white/[0.05] hover:text-ink",
+        compact ? "h-9 w-9 justify-center" : "h-9 w-full px-3"
+      )}
+    >
+      {compact ? (
+        <span className="relative">
+          <Icon className={cx("h-4 w-4", syncStatus === "syncing" && "animate-spin")} />
+          <span className={cx("absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full", s.dot)} />
+        </span>
+      ) : (
+        <>
+          <span className={cx("h-1.5 w-1.5 rounded-full", s.dot, syncStatus === "syncing" && "animate-pulse")} />
+          <span className="truncate">{s.label}</span>
+        </>
+      )}
+    </button>
+  );
+}
 
-      <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-        {/* Desktop & Tablet Tab Strip */}
-        <nav
-          aria-label="Modules du cockpit"
-          className="mb-6 hidden flex-wrap items-center gap-1 rounded-2xl border border-white/[0.06] bg-[#121722] p-1.5 md:inline-flex"
-        >
-          {TABS.map((tab) => {
+function DayNavigator() {
+  const { hydrated, selectedDate, setSelectedDate, todayKey } = useCockpit();
+  const isToday = selectedDate === todayKey;
+  return (
+    <div className="flex h-9 items-center rounded-xl border border-line bg-surface/80 p-0.5">
+      <button
+        type="button"
+        onClick={() => setSelectedDate(addDays(selectedDate, -1))}
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-white/[0.06] hover:text-ink"
+        aria-label="Jour précédent"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setSelectedDate(todayKey)}
+        title="Revenir à aujourd'hui"
+        className={cx(
+          "min-w-[92px] px-1.5 text-xs font-medium tabular-nums transition",
+          isToday ? "text-ink" : "text-warn hover:text-ink"
+        )}
+      >
+        {!hydrated || isToday ? "Aujourd'hui" : formatShortDateFr(selectedDate)}
+      </button>
+      <button
+        type="button"
+        onClick={() => setSelectedDate(addDays(selectedDate, 1))}
+        disabled={selectedDate >= todayKey}
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-white/[0.06] hover:text-ink disabled:opacity-25"
+        aria-label="Jour suivant"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function TimerChip({ onClick }: { onClick: () => void }) {
+  const { running, started, secondsLeft } = useFocusTimer();
+  if (!started) return null;
+  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+  const ss = String(secondsLeft % 60).padStart(2, "0");
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-9 items-center gap-2 rounded-xl border border-focus/30 bg-focus/10 px-3 font-mono text-xs font-semibold tabular-nums text-focus transition hover:bg-focus/20"
+    >
+      <span className={cx("h-1.5 w-1.5 rounded-full bg-focus", running && "animate-pulse")} />
+      {mm}:{ss}
+    </button>
+  );
+}
+
+function CockpitWorkspace() {
+  const { hydrated, selectedDate, setSelectedDate } = useCockpit();
+  const [activeTab, setActiveTab] = useState<CockpitTab>("today");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [txOpen, setTxOpen] = useState(false);
+
+  // Mémorise l'onglet dans l'URL (#finances…) pour garder sa place au rechargement
+  useEffect(() => {
+    const fromHash = window.location.hash.replace("#", "") as CockpitTab;
+    if (TABS.some((t) => t.id === fromHash)) {
+      queueMicrotask(() => setActiveTab(fromHash));
+    }
+  }, []);
+
+  const goTo = useCallback((tab: CockpitTab, anchor?: string) => {
+    setActiveTab(tab);
+    window.history.replaceState(null, "", `#${tab}`);
+    if (anchor) {
+      setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  // Raccourcis clavier : 1-4 pour changer d'onglet, N pour un mouvement
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < TABS.length) goTo(TABS[idx].id);
+      if (e.key.toLowerCase() === "n") setTxOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [goTo]);
+
+  const current = TABS.find((t) => t.id === activeTab)!;
+  const showDayNav = activeTab === "today";
+
+  return (
+    <div className="app-backdrop min-h-screen overflow-x-hidden text-ink">
+      {/* Sidebar desktop */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-canvas/80 px-3 py-5 backdrop-blur-xl lg:flex">
+        <div className="mb-8 flex items-center gap-2.5 px-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-good to-info text-canvas">
+            <Target className="h-4 w-4" strokeWidth={2.5} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold tracking-tight">Cockpit</p>
+            <p className="text-[11px] text-faint">Discipline & progression</p>
+          </div>
+        </div>
+
+        <nav aria-label="Navigation principale" className="space-y-1">
+          {TABS.map((tab, i) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                  active
-                    ? "bg-white/[0.08] text-slate-100"
-                    : "text-[#8B9BB4] hover:bg-white/[0.04] hover:text-slate-200"
-                }`}
+                onClick={() => goTo(tab.id)}
+                className={cx(
+                  "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition",
+                  active ? "bg-white/[0.07] text-ink" : "text-muted hover:bg-white/[0.04] hover:text-ink"
+                )}
               >
-                <Icon className={`h-4 w-4 ${active ? "text-sky-400" : ""}`} />
-                <span>{tab.label}</span>
+                <Icon className={cx("h-4 w-4", active ? "text-good" : "text-faint group-hover:text-muted")} />
+                <span className="flex-1 font-medium">{tab.label}</span>
+                <kbd className="hidden rounded border border-line px-1.5 font-mono text-[10px] text-faint group-hover:inline">
+                  {i + 1}
+                </kbd>
               </button>
             );
           })}
         </nav>
 
-        {/* Active View */}
-        {activeTab === "cockpit" && <CockpitOverview />}
-        {activeTab === "projects" && <ProjectsExecution />}
-        {activeTab === "energy" && <EnergyDiscipline />}
-        {activeTab === "finance" && <FinanceTracker />}
-        {activeTab === "journal" && <EveningJournal />}
-        {activeTab === "weekly" && <WeeklyReview />}
-      </main>
+        <button
+          type="button"
+          onClick={() => setTxOpen(true)}
+          className="mt-6 flex items-center gap-2 rounded-xl border border-dashed border-line px-3 py-2.5 text-sm text-muted transition hover:border-line-strong hover:text-ink"
+        >
+          <Plus className="h-4 w-4" />
+          <span className="flex-1 text-left">Mouvement €</span>
+          <kbd className="rounded border border-line px-1.5 font-mono text-[10px] text-faint">N</kbd>
+        </button>
 
-      {/* Mobile / iPhone Bottom Tab Bar */}
+        <div className="mt-auto space-y-1 border-t border-line pt-4">
+          <SyncPill onOpenAuth={() => setAuthOpen(true)} />
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-xs text-muted transition hover:bg-white/[0.05] hover:text-ink"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Paramètres & données
+          </button>
+        </div>
+      </aside>
+
+      <div className="lg:pl-60">
+        {/* Header */}
+        <header className="sticky top-0 z-20 border-b border-line bg-canvas/75 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">{current.label}</h1>
+              <p className={cx("truncate text-xs text-muted", activeTab === "today" && "first-letter:uppercase")}>
+                {activeTab === "today" && hydrated ? formatFullDateFr(selectedDate) : current.hint}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <TimerChip onClick={() => goTo("today", "focus")} />
+              {showDayNav && <DayNavigator />}
+              <div className="flex items-center lg:hidden">
+                <SyncPill compact onOpenAuth={() => setAuthOpen(true)} />
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  aria-label="Paramètres"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl text-muted transition hover:bg-white/[0.05] hover:text-ink"
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-5xl px-4 pt-5 pb-32 sm:px-6 lg:pb-16">
+          <div key={activeTab} className="animate-fade-up">
+            {activeTab === "today" && <TodayView onNavigate={goTo} onAddTransaction={() => setTxOpen(true)} />}
+            {activeTab === "goals" && <GoalsView />}
+            {activeTab === "finances" && <FinanceView onAddTransaction={() => setTxOpen(true)} />}
+            {activeTab === "progress" && (
+              <ProgressView
+                onOpenDay={(date) => {
+                  setSelectedDate(date);
+                  goTo("today");
+                }}
+              />
+            )}
+          </div>
+        </main>
+      </div>
+
+      {/* Barre d'onglets mobile */}
       <nav
         aria-label="Navigation mobile"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-[#0B0E14]/95 px-1 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
-        <div className="grid grid-cols-6 gap-0.5">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition ${
-                  active ? "text-sky-300" : "text-[#8B9BB4]"
-                }`}
-              >
-                <Icon className={`h-4.5 w-4.5 ${active ? "text-sky-400" : ""}`} />
-                <span className="truncate">{tab.shortLabel}</span>
-              </button>
-            );
-          })}
+        <div className="mx-auto grid max-w-md grid-cols-5 items-center px-2 pt-1.5 pb-1.5">
+          {TABS.slice(0, 2).map((tab) => (
+            <MobileTab key={tab.id} tab={tab} active={activeTab === tab.id} onClick={() => goTo(tab.id)} />
+          ))}
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setTxOpen(true)}
+              aria-label="Ajouter un mouvement"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-canvas shadow-lg shadow-black/40 transition active:scale-95"
+            >
+              <Plus className="h-5 w-5" strokeWidth={2.5} />
+            </button>
+          </div>
+          {TABS.slice(2).map((tab) => (
+            <MobileTab key={tab.id} tab={tab} active={activeTab === tab.id} onClick={() => goTo(tab.id)} />
+          ))}
         </div>
       </nav>
 
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+      <QuickTransactionModal open={txOpen} onClose={() => setTxOpen(false)} />
     </div>
+  );
+}
+
+function MobileTab({
+  tab,
+  active,
+  onClick,
+}: {
+  tab: (typeof TABS)[number];
+  active: boolean;
+  onClick: () => void;
+}) {
+  const Icon = tab.icon;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx(
+        "flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition",
+        active ? "text-ink" : "text-faint"
+      )}
+    >
+      <Icon className={cx("h-5 w-5", active && "text-good")} />
+      <span className="truncate">{tab.label}</span>
+    </button>
   );
 }
 
 export function CockpitShell() {
   return (
     <CockpitProvider>
-      <CockpitWorkspace />
+      <FocusTimerProvider>
+        <CockpitWorkspace />
+      </FocusTimerProvider>
     </CockpitProvider>
   );
 }

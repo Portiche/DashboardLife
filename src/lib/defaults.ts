@@ -5,6 +5,7 @@ import type {
   FinanceTransaction,
   ImpulseDecision,
   ProjectItem,
+  WeeklyReview,
 } from "@/types/cockpit";
 import { addDays, getIsoWeekKey, toLocalDateKey } from "./date";
 
@@ -44,6 +45,7 @@ export function createDefaultSettings(referenceDateKey = "2026-01-01"): CockpitS
       { id: "hydration_food", label: "Repas maison / hydratation" },
     ],
     timer_default_minutes: 45,
+    vision: "",
     updated_at: `${today}T00:00:00.000Z`,
   };
 }
@@ -55,6 +57,7 @@ export function createEmptyDailyLog(dateKey: string): DailyLog {
     sleep_hours: null,
     energy: null,
     habits_completed: {},
+    intention: "",
     action_cash: "",
     action_cash_done: false,
     project_block: "",
@@ -68,8 +71,82 @@ export function createEmptyDailyLog(dateKey: string): DailyLog {
     q_acted_for_self: null,
     q_contacted_loved_one: null,
     q_aligned_with_plan: null,
+    win: "",
+    gratitude: "",
     evening_note: "",
     updated_at: `${dateKey}T00:00:00.000Z`,
+  };
+}
+
+/* ---------- Normalisation (anciennes sauvegardes / colonnes manquantes) ---------- */
+
+export function normalizeDailyLog(raw: Partial<DailyLog> & { date: string }): DailyLog {
+  const base = createEmptyDailyLog(raw.date);
+  const out = { ...base } as Record<string, unknown>;
+  for (const key of Object.keys(base) as Array<keyof DailyLog>) {
+    const v = raw[key];
+    if (v !== undefined && v !== null) out[key] = v;
+    else if (v === null && base[key] === null) out[key] = null;
+  }
+  return out as DailyLog;
+}
+
+export function normalizeProject(raw: Partial<ProjectItem> & { id: string }): ProjectItem {
+  const nowIso = new Date().toISOString();
+  return {
+    id: raw.id,
+    name: raw.name ?? "Projet",
+    description: raw.description ?? "",
+    status: raw.status ?? "active",
+    progress: Number(raw.progress ?? 0),
+    next_step: raw.next_step ?? "",
+    deadline: raw.deadline || null,
+    created_at: raw.created_at ?? nowIso,
+    updated_at: raw.updated_at ?? nowIso,
+  };
+}
+
+export function normalizeWeeklyReview(
+  raw: Partial<WeeklyReview> & { week_key: string }
+): WeeklyReview {
+  return {
+    week_key: raw.week_key,
+    adjustment: raw.adjustment ?? "",
+    wins: raw.wins ?? "",
+    lessons: raw.lessons ?? "",
+    rating: raw.rating !== undefined && raw.rating !== null ? Number(raw.rating) : null,
+    updated_at: raw.updated_at ?? new Date().toISOString(),
+  };
+}
+
+export function normalizeCockpitData(
+  parsed: Partial<CockpitData> | null | undefined,
+  referenceDateKey: string
+): CockpitData {
+  const base = createEmptyCockpitData(referenceDateKey);
+  if (!parsed || typeof parsed !== "object") return base;
+
+  const daily_logs: Record<string, DailyLog> = {};
+  if (parsed.daily_logs && typeof parsed.daily_logs === "object") {
+    for (const [date, log] of Object.entries(parsed.daily_logs)) {
+      if (log) daily_logs[date] = normalizeDailyLog({ ...log, date });
+    }
+  }
+
+  const weekly_reviews: Record<string, WeeklyReview> = {};
+  if (parsed.weekly_reviews && typeof parsed.weekly_reviews === "object") {
+    for (const [week_key, w] of Object.entries(parsed.weekly_reviews)) {
+      if (w) weekly_reviews[week_key] = normalizeWeeklyReview({ ...w, week_key });
+    }
+  }
+
+  return {
+    settings: { ...base.settings, ...(parsed.settings ?? {}) },
+    impulse_decisions: Array.isArray(parsed.impulse_decisions) ? parsed.impulse_decisions : [],
+    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+    daily_logs,
+    projects: Array.isArray(parsed.projects) ? parsed.projects.map(normalizeProject) : [],
+    weekly_reviews,
   };
 }
 
@@ -95,6 +172,8 @@ export function generateDemoData(): CockpitData {
   const settings = createDefaultSettings(today);
   settings.active_phase_id = "phase-2";
   settings.finance_initial_balance = 1450;
+  settings.vision =
+    "Construire une vie libre et stable : 20 k€ de côté, une activité qui tourne, et un corps en forme.";
 
   // 1. Impulse decisions (1 locked in 48h cooling, 1 unlocked ready to resolve)
   const lockedCreated = new Date(now.getTime() - 14 * 3600 * 1000); // 14h ago -> 34h left
@@ -185,6 +264,25 @@ export function generateDemoData(): CockpitData {
     "2 messages de suivi envoyés",
     "Note de cadrage v1 livrée",
   ];
+  const intentions = [
+    "Une chose à la fois, jusqu'au bout.",
+    "Calme, focus, exécution.",
+    "Fait > parfait.",
+    "Je tiens mes engagements envers moi-même.",
+  ];
+  const wins = [
+    "Livrable envoyé avant midi",
+    "Séance de sport malgré la fatigue",
+    "Zéro dépense inutile",
+    "Appel client qui s'est très bien passé",
+    "Couché avant 23h",
+  ];
+  const gratitudes = [
+    "Un bon repas avec un ami",
+    "Le soleil ce matin",
+    "Ma santé",
+    "Un message de ma famille",
+  ];
   const notes = [
     "Journée sobre et efficace. L'énergie est remontée après la séance de sport.",
     "Un peu de dispersion en fin d'après-midi, mais le livrable est sorti.",
@@ -228,6 +326,7 @@ export function generateDemoData(): CockpitData {
         no_alcohol: noAlcoholDone,
         hydration_food: foodDone,
       },
+      intention: i <= 20 ? intentions[i % intentions.length] : "",
       action_cash: cashActions[i % cashActions.length],
       action_cash_done: cashDone,
       project_block: blockActions[i % blockActions.length],
@@ -241,7 +340,9 @@ export function generateDemoData(): CockpitData {
       q_acted_for_self: r1 > 0.25,
       q_contacted_loved_one: r2 > 0.45,
       q_aligned_with_plan: r3 > 0.3,
-      evening_note: i <= 14 ? notes[i % notes.length] : "",
+      win: i >= 1 && i <= 30 ? wins[i % wins.length] : "",
+      gratitude: i >= 1 && i <= 30 ? gratitudes[i % gratitudes.length] : "",
+      evening_note: i >= 1 && i <= 14 ? notes[i % notes.length] : "",
       updated_at: new Date(now.getTime() - i * 86400000).toISOString(),
     };
   }
@@ -255,6 +356,7 @@ export function generateDemoData(): CockpitData {
       status: "active",
       progress: 70,
       next_step: "Boucler la page offre + relancer 3 anciens contacts",
+      deadline: addDays(today, 21),
       created_at: new Date(now.getTime() - 25 * 86400000).toISOString(),
       updated_at: now.toISOString(),
     },
@@ -265,6 +367,7 @@ export function generateDemoData(): CockpitData {
       status: "active",
       progress: 45,
       next_step: "Résilier abonnements inutiles et valider assurance",
+      deadline: addDays(today, 9),
       created_at: new Date(now.getTime() - 18 * 86400000).toISOString(),
       updated_at: now.toISOString(),
     },
@@ -275,17 +378,21 @@ export function generateDemoData(): CockpitData {
       status: "paused",
       progress: 20,
       next_step: "Sélectionner 3 études de cas uniquement",
+      deadline: null,
       created_at: new Date(now.getTime() - 40 * 86400000).toISOString(),
       updated_at: now.toISOString(),
     },
   ];
 
   // 5. Weekly review for current week
-  const weekKey = getIsoWeekKey(now);
-  const weekly_reviews = {
-    [weekKey]: {
-      week_key: weekKey,
+  const lastWeekKey = getIsoWeekKey(new Date(now.getTime() - 7 * 86400000));
+  const weekly_reviews: Record<string, WeeklyReview> = {
+    [lastWeekKey]: {
+      week_key: lastWeekKey,
       adjustment: "Couper les écrans à 22h45 pour gagner 45 min de sommeil et tenir le bloc projet du matin.",
+      wins: "2 missions signées, 5/7 jours de sport.",
+      lessons: "Quand je saute le bloc du matin, la journée part en vrille.",
+      rating: 7,
       updated_at: now.toISOString(),
     },
   };

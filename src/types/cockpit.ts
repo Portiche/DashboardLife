@@ -24,6 +24,8 @@ export type CockpitSettings = {
   finance_milestones: FinanceMilestone[];
   habits: HabitDefinition[];
   timer_default_minutes: number;
+  /** "Mon pourquoi" : phrase affichée chaque jour pour garder le cap. */
+  vision: string;
   updated_at: string;
 };
 
@@ -65,6 +67,8 @@ export type DailyLog = {
   sleep_hours: number | null;
   energy: number | null; // 1-10
   habits_completed: Record<string, boolean>;
+  /** Intention du matin : la phrase qui guide la journée. */
+  intention: string;
   action_cash: string;
   action_cash_done: boolean;
   project_block: string;
@@ -78,6 +82,10 @@ export type DailyLog = {
   q_acted_for_self: boolean | null;
   q_contacted_loved_one: boolean | null;
   q_aligned_with_plan: boolean | null;
+  /** Victoire du jour (même petite). */
+  win: string;
+  /** Une chose pour laquelle je suis reconnaissant. */
+  gratitude: string;
   evening_note: string;
   updated_at: string;
 };
@@ -91,6 +99,7 @@ export type ProjectItem = {
   status: ProjectStatus;
   progress: number; // 0-100
   next_step: string;
+  deadline: string | null; // YYYY-MM-DD
   created_at: string;
   updated_at: string;
 };
@@ -98,6 +107,9 @@ export type ProjectItem = {
 export type WeeklyReview = {
   week_key: string; // YYYY-Www
   adjustment: string;
+  wins: string;
+  lessons: string;
+  rating: number | null; // 1-10
   updated_at: string;
 };
 
@@ -112,10 +124,4 @@ export type CockpitData = {
 
 export type SyncStatus = "local" | "syncing" | "synced" | "error" | "auth_required";
 
-export type CockpitTab =
-  | "cockpit"
-  | "finance"
-  | "energy"
-  | "projects"
-  | "journal"
-  | "weekly";
+export type CockpitTab = "today" | "goals" | "finances" | "progress";

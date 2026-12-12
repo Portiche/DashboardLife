@@ -20,13 +20,16 @@ import type {
   ImpulseStatus,
   ProjectItem,
   SyncStatus,
+  WeeklyReview,
 } from "@/types/cockpit";
 import {
   createEmptyCockpitData,
   createEmptyDailyLog,
   generateDemoData,
+  normalizeCockpitData,
+  normalizeWeeklyReview,
 } from "@/lib/defaults";
-import { getIsoWeekKey, toLocalDateKey } from "@/lib/date";
+import { toLocalDateKey } from "@/lib/date";
 import {
   deleteImpulseRemote,
   deleteProjectRemote,
@@ -72,11 +75,15 @@ type CockpitContextValue = {
     name: string;
     description: string;
     next_step: string;
+    deadline?: string | null;
     status?: ProjectItem["status"];
   }) => void;
   updateProject: (id: string, updater: (prev: ProjectItem) => ProjectItem) => void;
   deleteProject: (id: string) => void;
-  updateWeeklyAdjustment: (weekKey: string, adjustment: string) => void;
+  updateWeeklyReview: (
+    weekKey: string,
+    patch: Partial<Omit<WeeklyReview, "week_key" | "updated_at">>
+  ) => void;
   loadDemoData: () => Promise<void>;
   clearAllData: () => Promise<void>;
   exportJson: () => string;
@@ -393,6 +400,7 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
       name: string;
       description: string;
       next_step: string;
+      deadline?: string | null;
       status?: ProjectItem["status"];
     }) => {
       const nowIso = new Date().toISOString();
@@ -403,6 +411,7 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
         next_step: input.next_step.trim(),
         status: input.status ?? "active",
         progress: 0,
+        deadline: input.deadline || null,
         created_at: nowIso,
         updated_at: nowIso,
       };
@@ -448,25 +457,21 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
     [runRemoteTask]
   );
 
-  const updateWeeklyAdjustment = useCallback(
-    (weekKey: string, adjustment: string) => {
-      const review = {
-        week_key: weekKey || getIsoWeekKey(),
-        adjustment,
-        updated_at: new Date().toISOString(),
-      };
-      setData((prev) => ({
-        ...prev,
-        weekly_reviews: {
-          ...prev.weekly_reviews,
-          [review.week_key]: review,
-        },
-      }));
-      runRemoteTask(
-        `week_${review.week_key}`,
-        (uid) => upsertWeeklyReviewRemote(uid, review),
-        450
-      );
+  const updateWeeklyReview = useCallback(
+    (weekKey: string, patch: Partial<Omit<WeeklyReview, "week_key" | "updated_at">>) => {
+      setData((prev) => {
+        const review = normalizeWeeklyReview({
+          ...(prev.weekly_reviews[weekKey] ?? { week_key: weekKey }),
+          ...patch,
+          week_key: weekKey,
+          updated_at: new Date().toISOString(),
+        });
+        runRemoteTask(`week_${weekKey}`, (uid) => upsertWeeklyReviewRemote(uid, review), 450);
+        return {
+          ...prev,
+          weekly_reviews: { ...prev.weekly_reviews, [weekKey]: review },
+        };
+      });
     },
     [runRemoteTask]
   );
@@ -512,17 +517,7 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
     if (!parsed || typeof parsed !== "object" || !parsed.settings) {
       throw new Error("Format JSON cockpit invalide.");
     }
-    const base = createEmptyCockpitData(toLocalDateKey());
-    const normalized: CockpitData = {
-      settings: { ...base.settings, ...parsed.settings },
-      impulse_decisions: Array.isArray(parsed.impulse_decisions)
-        ? parsed.impulse_decisions
-        : [],
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      daily_logs: parsed.daily_logs ?? {},
-      projects: Array.isArray(parsed.projects) ? parsed.projects : [],
-      weekly_reviews: parsed.weekly_reviews ?? {},
-    };
+    const normalized = normalizeCockpitData(parsed, toLocalDateKey());
     setData(normalized);
     if (userRef.current) {
       setSyncStatus("syncing");
@@ -600,7 +595,7 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
     addProject,
     updateProject,
     deleteProject,
-    updateWeeklyAdjustment,
+    updateWeeklyReview,
     loadDemoData,
     clearAllData,
     exportJson,

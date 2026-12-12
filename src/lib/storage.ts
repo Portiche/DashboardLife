@@ -7,38 +7,27 @@ import type {
   ProjectItem,
   WeeklyReview,
 } from "@/types/cockpit";
-import { createEmptyCockpitData } from "./defaults";
+import {
+  createEmptyCockpitData,
+  normalizeCockpitData,
+  normalizeDailyLog,
+  normalizeProject,
+  normalizeWeeklyReview,
+} from "./defaults";
 import { toLocalDateKey } from "./date";
 import { getSupabaseClient } from "./supabase";
 
 const LOCAL_STORAGE_KEY = "life_cockpit_data_v1";
 
 export function loadLocalCockpitData(): CockpitData {
-  if (typeof window === "undefined") return createEmptyCockpitData();
   const todayKey = toLocalDateKey();
+  if (typeof window === "undefined") return createEmptyCockpitData(todayKey);
   try {
     const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) return createEmptyCockpitData(todayKey);
-    const parsed = JSON.parse(raw) as Partial<CockpitData>;
-    const base = createEmptyCockpitData(todayKey);
-    return {
-      settings: { ...base.settings, ...(parsed.settings ?? {}) },
-      impulse_decisions: Array.isArray(parsed.impulse_decisions)
-        ? parsed.impulse_decisions
-        : [],
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      daily_logs:
-        parsed.daily_logs && typeof parsed.daily_logs === "object"
-          ? parsed.daily_logs
-          : {},
-      projects: Array.isArray(parsed.projects) ? parsed.projects : [],
-      weekly_reviews:
-        parsed.weekly_reviews && typeof parsed.weekly_reviews === "object"
-          ? parsed.weekly_reviews
-          : {},
-    };
+    return normalizeCockpitData(JSON.parse(raw) as Partial<CockpitData>, todayKey);
   } catch {
-    return createEmptyCockpitData();
+    return createEmptyCockpitData(todayKey);
   }
 }
 
@@ -49,6 +38,82 @@ export function saveLocalCockpitData(data: CockpitData): void {
   } catch {
     // Ignore storage quota errors gracefully
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * Compatibilité schéma : les colonnes ajoutées en v2 (supabase/migrations/002)
+ * peuvent ne pas exister encore côté Supabase. Si l'écriture échoue pour une
+ * colonne inconnue, on retente sans les champs v2 : rien n'est perdu
+ * localement, et la synchro reprend complètement dès que la migration est
+ * appliquée.
+ * ------------------------------------------------------------------------- */
+
+const V2_COLUMNS: Record<string, string[]> = {
+  cockpit_settings: ["vision"],
+  daily_logs: ["intention", "win", "gratitude"],
+  projects: ["deadline"],
+  weekly_reviews: ["wins", "lessons", "rating"],
+};
+
+const legacyTables = new Set<string>();
+
+function isMissingColumnError(err: { code?: string; message?: string } | null) {
+  if (!err) return false;
+  return (
+    err.code === "PGRST204" ||
+    err.code === "42703" ||
+    /column .* (does not exist|could not find)|Could not find the '.*' column/i.test(
+      err.message ?? ""
+    )
+  );
+}
+
+function stripV2<T extends Record<string, unknown>>(table: string, row: T): T {
+  const copy = { ...row };
+  for (const col of V2_COLUMNS[table] ?? []) delete copy[col];
+  return copy;
+}
+
+export function isLegacySchemaDetected(): boolean {
+  return legacyTables.size > 0;
+}
+
+async function writeRows(
+  table: string,
+  rows: Record<string, unknown>[],
+  mode: "upsert" | "insert"
+) {
+  const client = getSupabaseClient();
+  if (!client || rows.length === 0) return;
+
+  const run = (payload: Record<string, unknown>[]) =>
+    mode === "upsert" ? client.from(table).upsert(payload) : client.from(table).insert(payload);
+
+  const prepared = legacyTables.has(table) ? rows.map((r) => stripV2(table, r)) : rows;
+  const { error } = await run(prepared);
+  if (!error) return;
+
+  if (!legacyTables.has(table) && isMissingColumnError(error)) {
+    legacyTables.add(table);
+    const retry = await run(rows.map((r) => stripV2(table, r)));
+    if (retry.error) throw retry.error;
+    return;
+  }
+  throw error;
+}
+
+function settingsRow(userId: string, settings: CockpitSettings) {
+  return {
+    user_id: userId,
+    active_phase_id: settings.active_phase_id,
+    phases: settings.phases,
+    finance_initial_balance: settings.finance_initial_balance,
+    finance_milestones: settings.finance_milestones,
+    habits: settings.habits,
+    timer_default_minutes: settings.timer_default_minutes,
+    vision: settings.vision,
+    updated_at: new Date().toISOString(),
+  };
 }
 
 export async function fetchAllFromSupabase(userId: string): Promise<CockpitData> {
@@ -103,6 +168,7 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
             : base.settings.finance_milestones,
         habits: Array.isArray(s.habits) && s.habits.length > 0 ? s.habits : base.settings.habits,
         timer_default_minutes: Number(s.timer_default_minutes ?? 45),
+        vision: s.vision ?? "",
         updated_at: s.updated_at ?? new Date().toISOString(),
       }
     : base.settings;
@@ -131,58 +197,25 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
 
   const daily_logs: Record<string, DailyLog> = {};
   for (const r of logsRes.data ?? []) {
-    daily_logs[r.date] = {
-      date: r.date,
-      bedtime: r.bedtime ?? "",
+    daily_logs[r.date] = normalizeDailyLog({
+      ...r,
       sleep_hours: r.sleep_hours !== null ? Number(r.sleep_hours) : null,
       energy: r.energy !== null ? Number(r.energy) : null,
-      habits_completed: r.habits_completed ?? {},
-      action_cash: r.action_cash ?? "",
-      action_cash_done: Boolean(r.action_cash_done),
-      project_block: r.project_block ?? "",
-      project_block_done: Boolean(r.project_block_done),
-      project_block_minutes: Number(r.project_block_minutes ?? 0),
-      deliverable: r.deliverable ?? "",
-      deliverable_done: Boolean(r.deliverable_done),
       mood: r.mood !== null ? Number(r.mood) : null,
       clarity: r.clarity !== null ? Number(r.clarity) : null,
       stress: r.stress !== null ? Number(r.stress) : null,
-      q_acted_for_self: r.q_acted_for_self,
-      q_contacted_loved_one: r.q_contacted_loved_one,
-      q_aligned_with_plan: r.q_aligned_with_plan,
-      evening_note: r.evening_note ?? "",
-      updated_at: r.updated_at ?? new Date().toISOString(),
-    };
+      project_block_minutes: Number(r.project_block_minutes ?? 0),
+    });
   }
 
-  const projects: ProjectItem[] = (projectsRes.data ?? []).map((r) => ({
-    id: r.id,
-    name: r.name,
-    description: r.description ?? "",
-    status: r.status,
-    progress: Number(r.progress ?? 0),
-    next_step: r.next_step ?? "",
-    created_at: r.created_at,
-    updated_at: r.updated_at,
-  }));
+  const projects: ProjectItem[] = (projectsRes.data ?? []).map((r) => normalizeProject(r));
 
   const weekly_reviews: Record<string, WeeklyReview> = {};
   for (const r of weeklyRes.data ?? []) {
-    weekly_reviews[r.week_key] = {
-      week_key: r.week_key,
-      adjustment: r.adjustment ?? "",
-      updated_at: r.updated_at ?? new Date().toISOString(),
-    };
+    weekly_reviews[r.week_key] = normalizeWeeklyReview(r);
   }
 
-  return {
-    settings,
-    impulse_decisions,
-    transactions,
-    daily_logs,
-    projects,
-    weekly_reviews,
-  };
+  return { settings, impulse_decisions, transactions, daily_logs, projects, weekly_reviews };
 }
 
 export async function pushAllToSupabase(userId: string, data: CockpitData): Promise<void> {
@@ -198,157 +231,76 @@ export async function pushAllToSupabase(userId: string, data: CockpitData): Prom
     client.from("weekly_reviews").delete().eq("user_id", userId),
   ]);
 
-  const { error: settingsErr } = await client.from("cockpit_settings").upsert({
-    user_id: userId,
-    active_phase_id: data.settings.active_phase_id,
-    phases: data.settings.phases,
-    finance_initial_balance: data.settings.finance_initial_balance,
-    finance_milestones: data.settings.finance_milestones,
-    habits: data.settings.habits,
-    timer_default_minutes: data.settings.timer_default_minutes,
-    updated_at: new Date().toISOString(),
-  });
-  if (settingsErr) throw settingsErr;
-
-  if (data.impulse_decisions.length > 0) {
-    const { error } = await client.from("impulse_decisions").insert(
-      data.impulse_decisions.map((d) => ({ ...d, user_id: userId }))
-    );
-    if (error) throw error;
-  }
-
-  if (data.transactions.length > 0) {
-    const { error } = await client.from("finance_transactions").insert(
-      data.transactions.map((t) => ({ ...t, user_id: userId }))
-    );
-    if (error) throw error;
-  }
-
-  const logRows = Object.values(data.daily_logs).map((l) => ({
-    id: `${userId}_${l.date}`,
-    user_id: userId,
-    ...l,
-  }));
-  if (logRows.length > 0) {
-    const { error } = await client.from("daily_logs").insert(logRows);
-    if (error) throw error;
-  }
-
-  if (data.projects.length > 0) {
-    const { error } = await client.from("projects").insert(
-      data.projects.map((p) => ({ ...p, user_id: userId }))
-    );
-    if (error) throw error;
-  }
-
-  const weeklyRows = Object.values(data.weekly_reviews).map((w) => ({
-    id: `${userId}_${w.week_key}`,
-    user_id: userId,
-    ...w,
-  }));
-  if (weeklyRows.length > 0) {
-    const { error } = await client.from("weekly_reviews").insert(weeklyRows);
-    if (error) throw error;
-  }
+  await writeRows("cockpit_settings", [settingsRow(userId, data.settings)], "upsert");
+  await writeRows(
+    "impulse_decisions",
+    data.impulse_decisions.map((d) => ({ ...d, user_id: userId })),
+    "insert"
+  );
+  await writeRows(
+    "finance_transactions",
+    data.transactions.map((t) => ({ ...t, user_id: userId })),
+    "insert"
+  );
+  await writeRows(
+    "daily_logs",
+    Object.values(data.daily_logs).map((l) => ({ id: `${userId}_${l.date}`, user_id: userId, ...l })),
+    "insert"
+  );
+  await writeRows(
+    "projects",
+    data.projects.map((p) => ({ ...p, user_id: userId })),
+    "insert"
+  );
+  await writeRows(
+    "weekly_reviews",
+    Object.values(data.weekly_reviews).map((w) => ({
+      id: `${userId}_${w.week_key}`,
+      user_id: userId,
+      ...w,
+    })),
+    "insert"
+  );
 }
 
 export async function upsertSettingsRemote(userId: string, settings: CockpitSettings) {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from("cockpit_settings").upsert({
-    user_id: userId,
-    active_phase_id: settings.active_phase_id,
-    phases: settings.phases,
-    finance_initial_balance: settings.finance_initial_balance,
-    finance_milestones: settings.finance_milestones,
-    habits: settings.habits,
-    timer_default_minutes: settings.timer_default_minutes,
-    updated_at: new Date().toISOString(),
-  });
-  if (error) throw error;
+  await writeRows("cockpit_settings", [settingsRow(userId, settings)], "upsert");
 }
 
 export async function upsertDailyLogRemote(userId: string, log: DailyLog) {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from("daily_logs").upsert({
-    id: `${userId}_${log.date}`,
-    user_id: userId,
-    ...log,
-  });
-  if (error) throw error;
+  await writeRows("daily_logs", [{ id: `${userId}_${log.date}`, user_id: userId, ...log }], "upsert");
 }
 
 export async function upsertImpulseRemote(userId: string, item: ImpulseDecision) {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from("impulse_decisions").upsert({
-    ...item,
-    user_id: userId,
-  });
-  if (error) throw error;
-}
-
-export async function deleteImpulseRemote(userId: string, id: string) {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client
-    .from("impulse_decisions")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", userId);
-  if (error) throw error;
+  await writeRows("impulse_decisions", [{ ...item, user_id: userId }], "upsert");
 }
 
 export async function upsertTransactionRemote(userId: string, tx: FinanceTransaction) {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from("finance_transactions").upsert({
-    ...tx,
-    user_id: userId,
-  });
-  if (error) throw error;
-}
-
-export async function deleteTransactionRemote(userId: string, id: string) {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client
-    .from("finance_transactions")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", userId);
-  if (error) throw error;
+  await writeRows("finance_transactions", [{ ...tx, user_id: userId }], "upsert");
 }
 
 export async function upsertProjectRemote(userId: string, project: ProjectItem) {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from("projects").upsert({
-    ...project,
-    user_id: userId,
-  });
-  if (error) throw error;
-}
-
-export async function deleteProjectRemote(userId: string, id: string) {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client
-    .from("projects")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", userId);
-  if (error) throw error;
+  await writeRows("projects", [{ ...project, user_id: userId }], "upsert");
 }
 
 export async function upsertWeeklyReviewRemote(userId: string, review: WeeklyReview) {
+  await writeRows(
+    "weekly_reviews",
+    [{ id: `${userId}_${review.week_key}`, user_id: userId, ...review }],
+    "upsert"
+  );
+}
+
+async function deleteRow(table: string, userId: string, id: string) {
   const client = getSupabaseClient();
   if (!client) return;
-  const { error } = await client.from("weekly_reviews").upsert({
-    id: `${userId}_${review.week_key}`,
-    user_id: userId,
-    ...review,
-  });
+  const { error } = await client.from(table).delete().eq("id", id).eq("user_id", userId);
   if (error) throw error;
 }
+
+export const deleteImpulseRemote = (userId: string, id: string) =>
+  deleteRow("impulse_decisions", userId, id);
+export const deleteTransactionRemote = (userId: string, id: string) =>
+  deleteRow("finance_transactions", userId, id);
+export const deleteProjectRemote = (userId: string, id: string) =>
+  deleteRow("projects", userId, id);

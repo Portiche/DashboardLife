@@ -15,6 +15,7 @@ create table if not exists public.cockpit_settings (
   finance_milestones jsonb not null default '[]'::jsonb,
   habits jsonb not null default '[]'::jsonb,
   timer_default_minutes integer not null default 45,
+  vision text not null default '',
   updated_at timestamptz not null default now()
 );
 
@@ -53,6 +54,7 @@ create table if not exists public.daily_logs (
   sleep_hours numeric,
   energy integer check (energy between 1 and 10),
   habits_completed jsonb not null default '{}'::jsonb,
+  intention text not null default '',
   action_cash text not null default '',
   action_cash_done boolean not null default false,
   project_block text not null default '',
@@ -66,6 +68,8 @@ create table if not exists public.daily_logs (
   q_acted_for_self boolean,
   q_contacted_loved_one boolean,
   q_aligned_with_plan boolean,
+  win text not null default '',
+  gratitude text not null default '',
   evening_note text not null default '',
   updated_at timestamptz not null default now(),
   unique (user_id, date)
@@ -80,6 +84,7 @@ create table if not exists public.projects (
   status text not null default 'active' check (status in ('active', 'paused', 'completed')),
   progress integer not null default 0 check (progress between 0 and 100),
   next_step text not null default '',
+  deadline date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -90,6 +95,9 @@ create table if not exists public.weekly_reviews (
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
   week_key text not null,
   adjustment text not null default '',
+  wins text not null default '',
+  lessons text not null default '',
+  rating integer check (rating between 1 and 10),
   updated_at timestamptz not null default now(),
   unique (user_id, week_key)
 );

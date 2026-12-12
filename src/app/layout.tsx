@@ -13,14 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#0B0E14",
+  themeColor: "#0a0d12",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
-  title: "Life & Execution Cockpit",
+  title: "Cockpit — Discipline & Progression",
   description:
     "Cockpit de pilotage quotidien sobre et structuré : cap, finances, énergie, exécution 1-1-1 et radar mental.",
   manifest: "/manifest.json",
@@ -44,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full bg-[#0B0E14] text-[#E6EDF7] font-sans">
+      <body className="min-h-full bg-canvas font-sans text-ink">
         {children}
       </body>
     </html>

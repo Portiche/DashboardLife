@@ -1,281 +1,285 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import {
-  Check,
-  Database,
-  Download,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+import { Archive, ArchiveRestore, Check, Database, Download, Plus, Trash2, Upload } from "lucide-react";
 import { useCockpit } from "@/context/CockpitContext";
+import { Button, cx, Field, IconButton, inputClass, Modal, Segmented, TextArea } from "./ui";
 
-export function SettingsModal({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
-  const {
-    data,
-    updateSettings,
-    loadDemoData,
-    clearAllData,
-    exportJson,
-    importJson,
-  } = useCockpit();
+type Section = "general" | "habits" | "finance" | "data";
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+export function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { data, updateSettings, loadDemoData, clearAllData, exportJson, importJson } = useCockpit();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [section, setSection] = useState<Section>("general");
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDemo, setConfirmDemo] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [newHabit, setNewHabit] = useState("");
 
-  if (!open) return null;
+  const flash = (msg: string) => {
+    setFeedback(msg);
+    setTimeout(() => setFeedback(null), 3000);
+  };
 
-  const handleExportJson = () => {
-    const raw = exportJson();
-    const blob = new Blob([raw], { type: "application/json;charset=utf-8" });
+  const exportFile = () => {
+    const blob = new Blob([exportJson()], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `cockpit-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setFeedback("Sauvegarde JSON téléchargée.");
+    flash("Sauvegarde téléchargée.");
   };
 
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const text = await file.text();
-      await importJson(text);
-      setFeedback("Données JSON importées et synchronisées.");
+      await importJson(await file.text());
+      flash("Données importées.");
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : "Erreur lors de l'import JSON."
-      );
+      flash(err instanceof Error ? err.message : "Erreur lors de l'import.");
     } finally {
       e.target.value = "";
     }
   };
 
-  const handleLoadDemo = async () => {
-    await loadDemoData();
-    setConfirmClear(false);
-    setFeedback("Jeu de données test chargé (90 jours + finances + projets + sas 48h).");
-  };
-
-  const handleClearAll = async () => {
-    if (!confirmClear) {
-      setConfirmClear(true);
-      return;
-    }
-    await clearAllData();
-    setConfirmClear(false);
-    setFeedback("Toutes les données ont été effacées.");
-  };
+  const habits = data.settings.habits;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#121722] p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-5 flex items-center justify-between border-b border-white/[0.06] pb-3.5">
-          <div>
-            <h2 className="text-base font-semibold text-slate-100">
-              Paramètres du Cockpit & Sauvegardes
-            </h2>
-            <p className="text-xs text-[#8B9BB4]">
-              Phases, paliers d&apos;épargne, données test et export JSON de secours
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[#8B9BB4] hover:bg-white/[0.06] hover:text-slate-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
+    <Modal open={open} onClose={onClose} title="Paramètres" subtitle="Tout est sauvegardé automatiquement." size="lg">
+      <Segmented
+        className="mb-5 w-full"
+        value={section}
+        onChange={setSection}
+        options={[
+          { value: "general", label: "Général" },
+          { value: "habits", label: "Habitudes" },
+          { value: "finance", label: "Finances" },
+          { value: "data", label: "Données" },
+        ]}
+      />
+
+      {feedback && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-good/30 bg-good/10 px-3 py-2 text-xs text-good">
+          <Check className="h-3.5 w-3.5" />
+          {feedback}
         </div>
+      )}
 
-        {feedback && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
-            <span className="inline-flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5" />
-              {feedback}
-            </span>
-            <button onClick={() => setFeedback(null)} className="text-emerald-300">
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
+      {section === "general" && (
+        <div className="space-y-5">
+          <Field label="Mon pourquoi" hint="affiché chaque jour en haut de l'écran">
+            <TextArea
+              rows={3}
+              value={data.settings.vision}
+              onChange={(e) => updateSettings((p) => ({ ...p, vision: e.target.value }))}
+              placeholder="Ex. : Devenir libre financièrement d'ici 2028 pour vivre où je veux, avec un corps en forme et un esprit clair."
+            />
+          </Field>
+          <Field label="Durée par défaut d'une session focus">
+            <Segmented
+              value={String(data.settings.timer_default_minutes)}
+              onChange={(v) => updateSettings((p) => ({ ...p, timer_default_minutes: Number(v) }))}
+              options={[25, 45, 60, 90].map((m) => ({ value: String(m), label: `${m} min` }))}
+            />
+          </Field>
+          <p className="text-xs text-muted">Les phases de ton plan se gèrent dans l&apos;onglet Objectifs.</p>
+        </div>
+      )}
 
-        {/* Phases configuration */}
-        <div className="space-y-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#8B9BB4]">
-            Phases & Dates cibles (Compteur J-X)
-          </h3>
-          {data.settings.phases.map((phase) => (
+      {section === "habits" && (
+        <div className="space-y-2">
+          <p className="mb-3 text-xs text-muted">
+            Archiver une habitude la retire du quotidien sans effacer son historique.
+          </p>
+          {habits.map((h) => (
             <div
-              key={phase.id}
-              className="grid grid-cols-1 gap-2 rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3 sm:grid-cols-12"
+              key={h.id}
+              className={cx("flex items-center gap-2 rounded-xl border border-line bg-canvas/40 px-2 py-1.5", h.archived && "opacity-50")}
             >
               <input
-                type="text"
-                value={phase.name}
+                value={h.label}
                 onChange={(e) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    phases: prev.phases.map((p) =>
-                      p.id === phase.id ? { ...p, name: e.target.value } : p
-                    ),
+                  updateSettings((p) => ({
+                    ...p,
+                    habits: p.habits.map((x) => (x.id === h.id ? { ...x, label: e.target.value } : x)),
                   }))
                 }
-                className="rounded-lg border border-[#1E2638] bg-[#121722] px-2.5 py-1.5 text-xs font-medium text-slate-100 outline-none focus:border-sky-500/60 sm:col-span-8"
+                className="min-w-0 flex-1 bg-transparent px-1.5 py-1 text-sm outline-none"
               />
-              <input
-                type="date"
-                value={phase.target_date}
-                onChange={(e) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    phases: prev.phases.map((p) =>
-                      p.id === phase.id ? { ...p, target_date: e.target.value } : p
-                    ),
+              <IconButton
+                label={h.archived ? "Réactiver" : "Archiver"}
+                className="h-8 w-8"
+                onClick={() =>
+                  updateSettings((p) => ({
+                    ...p,
+                    habits: p.habits.map((x) => (x.id === h.id ? { ...x, archived: !x.archived } : x)),
                   }))
                 }
-                className="rounded-lg border border-[#1E2638] bg-[#121722] px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none focus:border-sky-500/60 sm:col-span-4"
-              />
+              >
+                {h.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+              </IconButton>
+              <IconButton
+                label="Supprimer"
+                className="h-8 w-8 hover:text-bad"
+                onClick={() => updateSettings((p) => ({ ...p, habits: p.habits.filter((x) => x.id !== h.id) }))}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </IconButton>
             </div>
           ))}
+          <form
+            className="flex gap-2 pt-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const l = newHabit.trim();
+              if (!l) return;
+              updateSettings((p) => ({ ...p, habits: [...p.habits, { id: `custom_${Date.now()}`, label: l }] }));
+              setNewHabit("");
+            }}
+          >
+            <input value={newHabit} onChange={(e) => setNewHabit(e.target.value)} placeholder="Nouvelle habitude" className={inputClass} />
+            <Button type="submit" variant="primary">
+              <Plus className="h-4 w-4" />
+            </Button>
+          </form>
         </div>
+      )}
 
-        {/* Finance Milestones & Initial Balance */}
-        <div className="mt-5 space-y-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#8B9BB4]">
-            Paramètres Financiers & Paliers (€)
-          </h3>
-          <div className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3">
-            <label className="block text-xs text-[#8B9BB4]">
-              Solde initial suivi (€)
-            </label>
+      {section === "finance" && (
+        <div className="space-y-5">
+          <Field label="Solde de départ (€)" hint="ton épargne avant de commencer le suivi">
             <input
               type="number"
-              step="1"
               value={data.settings.finance_initial_balance}
               onChange={(e) => {
                 const v = Number(e.target.value);
-                updateSettings((prev) => ({
-                  ...prev,
-                  finance_initial_balance: Number.isNaN(v) ? 0 : v,
-                }));
+                updateSettings((p) => ({ ...p, finance_initial_balance: Number.isNaN(v) ? 0 : v }));
               }}
-              className="mt-1 w-full rounded-lg border border-[#1E2638] bg-[#121722] px-3 py-1.5 font-mono text-sm text-emerald-300 outline-none focus:border-emerald-500/60"
+              className={cx(inputClass, "font-mono")}
             />
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {data.settings.finance_milestones.map((m) => (
-              <div
-                key={m.id}
-                className="rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3"
+          </Field>
+          <div>
+            <p className="mb-2 text-xs font-medium text-muted">Paliers d&apos;épargne</p>
+            <div className="space-y-2">
+              {data.settings.finance_milestones.map((m) => (
+                <div key={m.id} className="flex items-center gap-2">
+                  <input
+                    value={m.label}
+                    onChange={(e) =>
+                      updateSettings((p) => ({
+                        ...p,
+                        finance_milestones: p.finance_milestones.map((x) => (x.id === m.id ? { ...x, label: e.target.value } : x)),
+                      }))
+                    }
+                    className={inputClass}
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    step={100}
+                    value={m.target}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      updateSettings((p) => ({
+                        ...p,
+                        finance_milestones: p.finance_milestones.map((x) =>
+                          x.id === m.id ? { ...x, target: Number.isNaN(v) ? 0 : v } : x
+                        ),
+                      }));
+                    }}
+                    className={cx(inputClass, "w-32 shrink-0 font-mono")}
+                  />
+                  <IconButton
+                    label="Supprimer le palier"
+                    className="hover:text-bad"
+                    disabled={data.settings.finance_milestones.length <= 1}
+                    onClick={() =>
+                      updateSettings((p) => ({ ...p, finance_milestones: p.finance_milestones.filter((x) => x.id !== m.id) }))
+                    }
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </IconButton>
+                </div>
+              ))}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  updateSettings((p) => {
+                    const max = Math.max(0, ...p.finance_milestones.map((x) => x.target));
+                    return {
+                      ...p,
+                      finance_milestones: [
+                        ...p.finance_milestones,
+                        { id: `m_${Date.now()}`, label: `Palier ${p.finance_milestones.length + 1}`, target: max ? max * 2 : 1000 },
+                      ],
+                    };
+                  })
+                }
               >
-                <input
-                  type="text"
-                  value={m.label}
-                  onChange={(e) =>
-                    updateSettings((prev) => ({
-                      ...prev,
-                      finance_milestones: prev.finance_milestones.map((item) =>
-                        item.id === m.id ? { ...item, label: e.target.value } : item
-                      ),
-                    }))
-                  }
-                  className="w-full rounded border border-[#1E2638] bg-[#121722] px-2 py-1 text-xs font-medium text-slate-200 outline-none"
-                />
-                <input
-                  type="number"
-                  min="1"
-                  step="100"
-                  value={m.target}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    updateSettings((prev) => ({
-                      ...prev,
-                      finance_milestones: prev.finance_milestones.map((item) =>
-                        item.id === m.id
-                          ? { ...item, target: Number.isNaN(v) ? 0 : v }
-                          : item
-                      ),
-                    }));
-                  }}
-                  className="mt-1.5 w-full rounded border border-[#1E2638] bg-[#121722] px-2 py-1 font-mono text-xs text-emerald-300 outline-none"
-                />
-              </div>
-            ))}
+                <Plus className="h-3.5 w-3.5" /> Ajouter un palier
+              </Button>
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Demo Data & Backup JSON */}
-        <div className="mt-5 space-y-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#8B9BB4]">
-            Données Test & Sauvegarde JSON de secours
-          </h3>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => void handleLoadDemo()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
-            >
-              <Database className="h-4 w-4" />
-              Charger des données test
-            </button>
+      {section === "data" && (
+        <div className="space-y-5">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button onClick={exportFile}>
+              <Download className="h-4 w-4" /> Exporter (.json)
+            </Button>
+            <Button onClick={() => fileRef.current?.click()}>
+              <Upload className="h-4 w-4" /> Importer (.json)
+            </Button>
+            <input ref={fileRef} type="file" accept="application/json,.json" onChange={(e) => void importFile(e)} className="hidden" />
+          </div>
 
-            <button
-              type="button"
-              onClick={() => void handleClearAll()}
-              className={`inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                confirmClear
-                  ? "border-rose-500 bg-rose-500 text-white"
-                  : "border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
-              }`}
+          <div className="rounded-xl border border-line p-4">
+            <p className="text-sm font-medium">Données de démonstration</p>
+            <p className="mt-1 text-xs text-muted">
+              90 jours d&apos;historique fictif pour explorer l&apos;app. Remplace tes données actuelles.
+            </p>
+            <Button
+              size="sm"
+              className="mt-3"
+              variant={confirmDemo ? "danger" : "secondary"}
+              onClick={async () => {
+                if (!confirmDemo) return setConfirmDemo(true);
+                await loadDemoData();
+                setConfirmDemo(false);
+                flash("Données de démo chargées.");
+              }}
             >
-              <Trash2 className="h-4 w-4" />
-              {confirmClear ? "Confirmer l'effacement total ?" : "Effacer toutes les données"}
-            </button>
+              <Database className="h-3.5 w-3.5" />
+              {confirmDemo ? "Confirmer : remplacer mes données" : "Charger la démo"}
+            </Button>
+          </div>
 
-            <button
-              type="button"
-              onClick={handleExportJson}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#1E2638] bg-[#0B0E14] px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-sky-500/40 hover:text-sky-300"
+          <div className="rounded-xl border border-bad/25 p-4">
+            <p className="text-sm font-medium text-bad">Zone dangereuse</p>
+            <p className="mt-1 text-xs text-muted">Efface toutes tes données, ici et dans le cloud. Exporte d&apos;abord.</p>
+            <Button
+              size="sm"
+              className="mt-3"
+              variant="danger"
+              onClick={async () => {
+                if (!confirmClear) return setConfirmClear(true);
+                await clearAllData();
+                setConfirmClear(false);
+                flash("Toutes les données ont été effacées.");
+              }}
             >
-              <Download className="h-4 w-4" />
-              Exporter sauvegarde (.json)
-            </button>
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#1E2638] bg-[#0B0E14] px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-sky-500/40 hover:text-sky-300"
-            >
-              <Upload className="h-4 w-4" />
-              Importer sauvegarde (.json)
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={(e) => void handleImportFile(e)}
-              className="hidden"
-            />
+              <Trash2 className="h-3.5 w-3.5" />
+              {confirmClear ? "Confirmer l'effacement total" : "Tout effacer"}
+            </Button>
           </div>
         </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }
