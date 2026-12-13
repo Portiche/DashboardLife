@@ -13,8 +13,10 @@ import type {
   ImpulseDecision,
   ProjectItem,
   WeeklyReview,
+  Reminders,
 } from "@/types/cockpit";
 import { addDays, getIsoWeekKey, toLocalDateKey } from "./date";
+import { isTime } from "./reminders";
 
 export function createDefaultSettings(referenceDateKey = "2026-01-01"): CockpitSettings {
   const today = referenceDateKey;
@@ -160,6 +162,14 @@ export function normalizeIntegrations(raw: unknown): Integrations {
             .filter((a): a is StravaActivity => Boolean(a) && DATE_RE.test(String(a.date)))
             .map((a) => ({ id: num(a.id), date: a.date, type: str(a.type), name: str(a.name), km: num(a.km), minutes: num(a.minutes) }))
         : [],
+    };
+  }
+  const rm = r.reminders as Partial<Reminders> | undefined;
+  if (rm && typeof rm === "object") {
+    out.reminders = {
+      morning: isTime(rm.morning) ? rm.morning : null,
+      evening: isTime(rm.evening) ? rm.evening : null,
+      added_at: typeof rm.added_at === "string" ? rm.added_at : null,
     };
   }
   return out;

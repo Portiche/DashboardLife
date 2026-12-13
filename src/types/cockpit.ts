@@ -73,8 +73,15 @@ export type StravaConnection = {
   activities: StravaActivity[];
 };
 
+export type Reminders = {
+  morning: string | null; // "07:30"
+  evening: string | null; // "21:30"
+  added_at: string | null; // date d'ajout au calendrier
+};
+
 export type Integrations = {
   strava?: StravaConnection;
+  reminders?: Reminders;
 };
 
 export type JourneyKind = "depart" | "epreuve" | "declic" | "decision" | "victoire";

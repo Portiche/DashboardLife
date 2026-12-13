@@ -32,7 +32,9 @@ import {
   PACE_TONE,
 } from "@/lib/compass";
 import type { CockpitTab } from "@/types/cockpit";
+import { consumePendingFlow, FLOW_EVENT, type FlowKind } from "@/lib/reminders";
 import { EndDayFlow, PRIORITY_FIELDS, StartDayFlow } from "./DayFlows";
+import { RemindersNudge } from "./Reminders";
 import { quickStepOf, useQuickActions } from "./QuickActions";
 import { Badge, Button, cx, IconButton, Modal, ProgressBar, Ring, scoreTone, Segmented } from "./ui";
 
@@ -69,6 +71,18 @@ export function HubView({ onNavigate, onOpenSos }: Props) {
   const isToday = selectedDate === todayKey;
   const [flow, setFlow] = useState<"start" | "end" | null>(null);
   const [focusOpen, setFocusOpen] = useState(false);
+
+  // Ouverture depuis un rappel (?do=start | end)
+  useEffect(() => {
+    const pending = consumePendingFlow();
+    if (pending) queueMicrotask(() => setFlow(pending));
+    const onFlow = (e: Event) => {
+      consumePendingFlow();
+      setFlow((e as CustomEvent<FlowKind>).detail);
+    };
+    window.addEventListener(FLOW_EVENT, onFlow);
+    return () => window.removeEventListener(FLOW_EVENT, onFlow);
+  }, []);
 
   const { compass, vision } = data.settings;
   const mission = computeMissionProgress(compass, todayKey);
@@ -182,6 +196,8 @@ export function HubView({ onNavigate, onOpenSos }: Props) {
           onClick={onOpenSos}
         />
       </section>
+
+      <RemindersNudge />
 
       {/* =============================================== NON NÉGOCIABLES */}
       <section className="animate-fade-up">

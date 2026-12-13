@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useCockpit } from "@/context/CockpitContext";
 import { useStravaSync } from "@/hooks/useStrava";
+import { requestFlow } from "@/lib/reminders";
 import { exchangeStravaCode } from "@/lib/strava";
 import { useQuickActions } from "./QuickActions";
 import { toast } from "./Toaster";
@@ -10,7 +11,7 @@ import { toast } from "./Toaster";
 /**
  * Logique invisible :
  * - retour OAuth Strava (?strava=callback&code=…)
- * - liens d'action rapide (?do=seance | depense | sos | strava | c:<id> | h:<id>)
+ * - liens d'action rapide (?do=start | end | seance | depense | sos | strava | c:<id> | h:<id>)
  * - synchro Strava automatique (au plus toutes les 30 min)
  */
 export function IntegrationsBridge({ onExpense, onSos }: { onExpense: () => void; onSos: () => void }) {
@@ -34,7 +35,8 @@ export function IntegrationsBridge({ onExpense, onSos }: { onExpense: () => void
     if (!strava && !action) return;
 
     // Nettoie l'URL tout de suite (on garde l'onglet)
-    window.history.replaceState(null, "", `${url.pathname}${url.hash}`);
+    const hash = action === "start" || action === "end" ? "#today" : url.hash;
+    window.history.replaceState(null, "", `${url.pathname}${hash}`);
 
     if (strava === "callback") {
       if (!code) {
@@ -58,7 +60,10 @@ export function IntegrationsBridge({ onExpense, onSos }: { onExpense: () => void
     }
 
     queueMicrotask(() => {
-      if (action === "seance" || action === "sport") {
+      if (action === "start" || action === "end") {
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        requestFlow(action);
+      } else if (action === "seance" || action === "sport") {
         if (!sessionDone()) toast("Aucune habitude sport trouvée", { tone: "bad" });
       } else if (action === "depense") onExpense();
       else if (action === "sos") onSos();

@@ -6,6 +6,7 @@ import { useCockpit } from "@/context/CockpitContext";
 import { useStravaSync } from "@/hooks/useStrava";
 import { isStravaConfigured, STRAVA_TYPE_FR, stravaAuthorizeUrl } from "@/lib/strava";
 import { formatShortDateFr } from "@/lib/date";
+import { RemindersCard } from "./Reminders";
 import { toast } from "./Toaster";
 import { Badge, Button, cx } from "./ui";
 
@@ -20,6 +21,9 @@ function StravaLogo({ className }: { className?: string }) {
 export function ConnectionsPanel({ onOpenBankImport }: { onOpenBankImport: () => void }) {
   return (
     <div className="space-y-4">
+      <section className="rounded-xl border border-line bg-canvas/40 p-4">
+        <RemindersCard />
+      </section>
       <StravaBlock />
       <BankBlock onOpenBankImport={onOpenBankImport} />
       <ShortcutsBlock />
@@ -173,6 +177,8 @@ function ShortcutsBlock() {
   const [copied, setCopied] = useState<string | null>(null);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const links = [
+    { key: "start", label: "Démarrer ma journée", path: "/?do=start" },
+    { key: "end", label: "Finir ma journée", path: "/?do=end" },
     { key: "seance", label: "Séance faite", path: "/?do=seance" },
     { key: "depense", label: "Nouvelle dépense", path: "/?do=depense" },
     { key: "sos", label: "Coup de mou", path: "/?do=sos" },
