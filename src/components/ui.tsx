@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+
 import React, { useEffect } from "react";
 import { ArrowDownRight, ArrowUpRight, Check, Minus, X } from "lucide-react";
 
@@ -533,7 +535,7 @@ export function Modal({
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={closeOnBackdrop ? onClose : undefined}
@@ -566,7 +568,8 @@ export function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

@@ -21,7 +21,7 @@ import { CockpitProvider, useCockpit } from "@/context/CockpitContext";
 import { FocusTimerProvider, useFocusTimer } from "@/context/FocusTimerContext";
 import type { CockpitTab } from "@/types/cockpit";
 import { addDays, formatFullDateFr, formatShortDateFr } from "@/lib/date";
-import { TodayView } from "./TodayView";
+import { HubView } from "./HubView";
 import { PlanView } from "./PlanView";
 import { SosModal } from "./SosModal";
 import { GUIDE_STORAGE_KEY, OnboardingModal } from "./OnboardingModal";
@@ -318,14 +318,7 @@ function CockpitWorkspace() {
 
         <main className="mx-auto max-w-5xl px-4 pt-5 pb-32 sm:px-6 lg:pb-16">
           <div key={activeTab} className="animate-fade-up">
-            {activeTab === "today" && (
-              <TodayView
-                onNavigate={goTo}
-                onOpenSos={() => setSosOpen(true)}
-                onExpense={() => openTx("expense")}
-                onIncome={() => openTx("income")}
-              />
-            )}
+            {activeTab === "today" && <HubView onNavigate={goTo} onOpenSos={() => setSosOpen(true)} />}
             {activeTab === "plan" && <PlanView />}
             {activeTab === "finances" && <FinanceView onAddTransaction={() => openTx("expense")} onImport={() => setBankOpen(true)} />}
             {activeTab === "progress" && (
