@@ -282,7 +282,7 @@ function CockpitWorkspace() {
 
       <div className="lg:pl-60">
         {/* Header */}
-        <header className="sticky top-0 z-20 border-b border-line bg-canvas/75 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 border-b border-line bg-canvas/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
             <div className="min-w-0">
               <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">{current.label}</h1>
