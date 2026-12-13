@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import { Footprints, Hourglass, Phone, Quote, ScrollText, Trophy, Utensils, Wind } from "lucide-react";
 import { useCockpit } from "@/context/CockpitContext";
 import { formatShortDateFr } from "@/lib/date";
+import { computeMissionProgress, daysSince } from "@/lib/compass";
 import type { CockpitTab } from "@/types/cockpit";
 import { Button, Modal } from "./ui";
 
@@ -16,8 +17,10 @@ export function SosModal({
   onClose: () => void;
   onNavigate: (tab: CockpitTab, anchor?: string) => void;
 }) {
-  const { data } = useCockpit();
-  const { vision, anchors } = data.settings;
+  const { data, todayKey } = useCockpit();
+  const { vision, anchors, compass } = data.settings;
+  const mission = computeMissionProgress(compass, todayKey);
+  const since = compass.start_date ? daysSince(compass.start_date, todayKey) : 0;
 
   const wins = useMemo(
     () =>
@@ -33,7 +36,7 @@ export function SosModal({
     onNavigate(tab, anchor);
   };
 
-  const empty = !vision && anchors.rules.length === 0 && anchors.truths.length === 0;
+  const empty = !vision && !compass.origin && anchors.rules.length === 0 && anchors.truths.length === 0;
 
   return (
     <Modal
@@ -68,13 +71,38 @@ export function SosModal({
           </div>
         </section>
 
-        {/* 2. Pourquoi */}
-        {vision && (
-          <section className="rounded-xl border border-good/25 bg-good/[0.05] p-4">
-            <p className="flex gap-2 text-[15px] font-medium leading-snug">
-              <Quote className="mt-0.5 h-4 w-4 shrink-0 text-good" />
-              {vision}
+        {/* 2. Pourquoi + cap */}
+        {(vision || compass.identity || mission) && (
+          <section className="space-y-2 rounded-xl border border-good/25 bg-good/[0.05] p-4">
+            {mission && (
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-good">
+                {compass.mission_title} · jour {mission.day} sur {mission.total}
+              </p>
+            )}
+            {vision && (
+              <p className="flex gap-2 text-[15px] font-medium leading-snug">
+                <Quote className="mt-0.5 h-4 w-4 shrink-0 text-good" />
+                {vision}
+              </p>
+            )}
+            {compass.identity && (
+              <p className="text-sm text-muted">
+                Je suis quelqu&apos;un {compass.identity.replace(/^(je suis )?quelqu'un\s*/i, "")}
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* 2b. D'où je viens */}
+        {compass.origin && (
+          <section>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-faint">
+              D&apos;où tu viens{since > 0 ? ` · il y a ${since} jours` : ""}
+            </h3>
+            <p className="line-clamp-4 whitespace-pre-line border-l-2 border-focus/60 pl-3 text-sm leading-relaxed text-muted">
+              {compass.origin}
             </p>
+            <p className="mt-1.5 text-[11px] text-faint">Regarde le chemin déjà fait. Une mauvaise journée n&apos;efface pas ça.</p>
           </section>
         )}
 

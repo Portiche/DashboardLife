@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   ClipboardCopy,
+  Compass as CompassIcon,
   Flame,
   Minus,
   Moon,
@@ -30,7 +31,9 @@ import {
   formatJournalMarkdownExport,
   getDefinedPriorities,
 } from "@/lib/analytics";
-import { formatShortDateFr } from "@/lib/date";
+import { addDays, formatShortDateFr } from "@/lib/date";
+import { computeMissionProgress } from "@/lib/compass";
+import { CommitmentsQuick } from "./CompassCards";
 import type { CockpitTab, DailyLog } from "@/types/cockpit";
 import {
   Badge,
@@ -39,6 +42,7 @@ import {
   cx,
   IconButton,
   inputClass,
+  ProgressBar,
   Ring,
   ScalePicker,
   scoreTone,
@@ -141,7 +145,9 @@ export function TodayView({ onNavigate, onOpenSos }: Props) {
   return (
     <div className="space-y-4">
       {/* ------------------------------------------------------------ HERO */}
-      <section className="animate-fade-up rounded-2xl border border-line bg-gradient-to-br from-surface-2 via-surface to-surface p-5 sm:p-6">
+      <section className="animate-fade-up overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-surface-2 via-surface to-surface">
+        <MissionStrip onOpen={() => onNavigate("plan")} />
+        <div className="p-5 sm:p-6">
         <div className="flex items-start gap-5">
           <div className="min-w-0 flex-1 space-y-3">
             <p className="text-sm text-muted">
@@ -158,8 +164,14 @@ export function TodayView({ onNavigate, onOpenSos }: Props) {
                 onClick={() => onNavigate("plan")}
                 className="text-left text-sm text-faint underline-offset-4 hover:text-muted hover:underline"
               >
-                Écris ton « pourquoi » dans Mon plan : il s&apos;affichera ici chaque jour.
+                Écris ton « pourquoi » dans Mon cap : il s&apos;affichera ici chaque jour.
               </button>
+            )}
+            {data.settings.compass.identity && (
+              <p className="text-sm text-muted">
+                <span className="text-faint">Je suis quelqu&apos;un </span>
+                {data.settings.compass.identity.replace(/^(je suis )?quelqu'un\s*/i, "")}
+              </p>
             )}
             <div className="flex flex-wrap items-center gap-2">
               <span
@@ -202,6 +214,7 @@ export function TodayView({ onNavigate, onOpenSos }: Props) {
           >
             Coup de mou ? Relis tes repères
           </button>
+        </div>
         </div>
       </section>
 
@@ -255,6 +268,7 @@ export function TodayView({ onNavigate, onOpenSos }: Props) {
               <ScalePicker value={currentLog.energy} onChange={(v) => patch({ energy: v })} tone="good" />
             </div>
           </div>
+          <YesterdayRecap />
           <PrioritiesEditor />
         </div>
       </MomentSection>
@@ -273,6 +287,7 @@ export function TodayView({ onNavigate, onOpenSos }: Props) {
         <div className="space-y-6">
           <PrioritiesChecklist onEdit={() => setOpen("morning", true)} />
           <HabitsBlock />
+          <CommitmentsQuick onOpenCap={() => onNavigate("plan", "engagements")} />
           <FocusBlock />
         </div>
       </MomentSection>
@@ -354,6 +369,86 @@ function MomentSection({
       </button>
       {open && <div className="animate-fade-up border-t border-line px-5 py-5 sm:px-6">{children}</div>}
     </section>
+  );
+}
+
+/* ============================================================ Mission */
+
+function MissionStrip({ onOpen }: { onOpen: () => void }) {
+  const { data, todayKey } = useCockpit();
+  const compass = data.settings.compass;
+  const m = computeMissionProgress(compass, todayKey);
+  if (!m) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full items-center gap-2 border-b border-line px-5 py-2.5 text-left text-xs text-muted transition hover:bg-white/[0.03] hover:text-ink sm:px-6"
+      >
+        <CompassIcon className="h-3.5 w-3.5 text-good" />
+        Fixe ton cap : une mission, une date de fin, des engagements chiffrés.
+        <span className="ml-auto text-ink">Commencer →</span>
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="block w-full border-b border-line px-5 py-3 text-left transition hover:bg-white/[0.02] sm:px-6"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="truncate text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+          {compass.mission_title}
+        </span>
+        <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
+          <span className="font-semibold text-ink">Jour {m.day}</span>/{m.total} · {m.finished ? "terminé" : `J-${m.left}`}
+        </span>
+      </div>
+      <ProgressBar className="mt-2" value={m.pct} height="h-1" />
+    </button>
+  );
+}
+
+function YesterdayRecap() {
+  const { data, selectedDate, updateDailyLog } = useCockpit();
+  const yKey = addDays(selectedDate, -1);
+  const y = data.daily_logs[yKey];
+  if (!y) return null;
+  const defined = PRIORITY_FIELDS.filter((f) => y[f.text].trim());
+  if (defined.length === 0) return null;
+  const done = defined.filter((f) => y[f.done]).length;
+  const all = done === defined.length;
+
+  return (
+    <div className={cx("rounded-xl border px-4 py-3", all ? "border-good/25 bg-good/[0.05]" : "border-line bg-canvas/40")}>
+      <p className="text-xs font-medium text-muted">
+        {all ? "Hier, tu as tenu toutes tes priorités. Continue." : "Hier, tu avais prévu… L'as-tu fait ?"}
+      </p>
+      {!all && (
+        <div className="mt-2 space-y-1.5">
+          {defined.map((f) => (
+            <button
+              key={f.text}
+              type="button"
+              onClick={() => updateDailyLog(yKey, (prev) => ({ ...prev, [f.done]: !prev[f.done] }))}
+              className="flex w-full items-center gap-2.5 text-left text-sm"
+            >
+              <span
+                className={cx(
+                  "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+                  y[f.done] ? "border-transparent bg-good text-canvas" : "border-line-strong"
+                )}
+              >
+                {y[f.done] && <Check className="h-3 w-3" strokeWidth={3} />}
+              </span>
+              <span className={cx(y[f.done] && "text-muted line-through")}>{y[f.text]}</span>
+            </button>
+          ))}
+          <p className="pt-1 text-[11px] text-faint">Pas fait ? Pas de procès. Reprends-le aujourd&apos;hui si ça compte encore.</p>
+        </div>
+      )}
+    </div>
   );
 }
 

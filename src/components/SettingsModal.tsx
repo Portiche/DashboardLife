@@ -93,7 +93,7 @@ export function SettingsModal({
               options={[25, 45, 60, 90].map((m) => ({ value: String(m), label: `${m} min` }))}
             />
           </Field>
-          <p className="text-xs text-muted">Tes étapes et tes repères se gèrent dans l&apos;onglet Mon plan.</p>
+          <p className="text-xs text-muted">Ta mission, tes engagements, tes étapes et tes repères se gèrent dans l&apos;onglet Mon cap.</p>
           <Button size="sm" variant="secondary" onClick={onOpenGuide}>
             Revoir le guide de démarrage
           </Button>

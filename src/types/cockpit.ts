@@ -23,6 +23,51 @@ export type Anchors = {
   people: string[];
 };
 
+/** Un engagement chiffré : où j'en suis vs où je devrais être. */
+export type Commitment = {
+  id: string;
+  label: string;
+  unit: string; // "€", "km", "kg", "candidatures"…
+  start_value: number;
+  target_value: number;
+  current_value: number;
+  start_date: string; // YYYY-MM-DD
+  deadline: string; // YYYY-MM-DD
+  /** "savings" : la valeur suit automatiquement l'épargne de l'onglet Finances. */
+  source: "manual" | "savings";
+  /** "down" pour un objectif qui doit baisser (ex. poids). */
+  direction: "up" | "down";
+  history: Array<{ date: string; value: number }>;
+  archived?: boolean;
+};
+
+export type JourneyKind = "depart" | "epreuve" | "declic" | "decision" | "victoire";
+
+export type JourneyEvent = {
+  id: string;
+  date: string; // YYYY-MM-DD
+  kind: JourneyKind;
+  title: string;
+  note: string;
+};
+
+/** Le cap : la mission, d'où je pars, où je vais. Stocké en jsonb `compass`. */
+export type Compass = {
+  mission_title: string;
+  start_date: string; // "" = pas encore défini
+  end_date: string;
+  /** « Au dernier jour, j'ai réussi à… » */
+  outcomes: string[];
+  /** « Je suis quelqu'un… » */
+  identity: string;
+  /** Lettre écrite depuis le dernier jour de la mission. */
+  letter: string;
+  /** D'où je pars : photo honnête du point de départ. */
+  origin: string;
+  commitments: Commitment[];
+  journey: JourneyEvent[];
+};
+
 export type FinanceMilestone = {
   id: string;
   label: string;
@@ -45,6 +90,7 @@ export type CockpitSettings = {
   /** "Mon pourquoi" : phrase affichée chaque jour pour garder le cap. */
   vision: string;
   anchors: Anchors;
+  compass: Compass;
   updated_at: string;
 };
 

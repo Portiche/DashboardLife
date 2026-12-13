@@ -10,7 +10,6 @@ import {
   ChevronDown,
   Compass,
   Lightbulb,
-  Quote,
   ScrollText,
   Users,
   FolderKanban,
@@ -32,6 +31,7 @@ import {
   getDaysRemaining,
 } from "@/lib/date";
 import { SUGGESTED_RULES } from "@/lib/defaults";
+import { CommitmentsCard, LetterCard, MissionCard } from "./CompassCards";
 import type { Anchors, ImpulseCategory, PhaseConfig, ProjectItem, ProjectStatus } from "@/types/cockpit";
 import {
   Badge,
@@ -51,33 +51,14 @@ import {
 export function PlanView() {
   return (
     <div className="space-y-5">
-      <VisionCard />
+      <MissionCard />
+      <CommitmentsCard />
+      <LetterCard />
       <PhasesCard />
       <AnchorsCard />
       <SasCard />
       <ProjectsCard />
     </div>
-  );
-}
-
-/* ================================================================ Vision */
-
-function VisionCard() {
-  const { data, updateSettings } = useCockpit();
-  return (
-    <Card
-      icon={<Quote className="h-4 w-4" />}
-      title="Mon pourquoi"
-      subtitle="La phrase qui te rappelle pourquoi tu fais tout ça. Affichée chaque jour en haut de l'écran."
-    >
-      <TextArea
-        rows={3}
-        value={data.settings.vision}
-        onChange={(e) => updateSettings((p) => ({ ...p, vision: e.target.value }))}
-        placeholder="Ex. : Me reconstruire, mettre de côté pour partir, et redevenir quelqu'un dont je suis fier."
-        className="text-[15px]"
-      />
-    </Card>
   );
 }
 
@@ -117,7 +98,7 @@ function PhasesCard() {
   return (
     <Card
       icon={<Compass className="h-4 w-4" />}
-      title="Mon plan, étape par étape"
+      title="Les étapes du chemin"
       subtitle="Pas toute ta vie : juste les prochains mois, découpés en actions concrètes."
       action={
         <Button

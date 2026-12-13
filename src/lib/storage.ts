@@ -10,6 +10,7 @@ import type {
 import {
   createEmptyCockpitData,
   normalizeAnchors,
+  normalizeCompass,
   normalizeCockpitData,
   normalizeDailyLog,
   normalizeProject,
@@ -105,6 +106,7 @@ function settingsRow(userId: string, settings: CockpitSettings) {
     timer_default_minutes: settings.timer_default_minutes,
     vision: settings.vision,
     anchors: settings.anchors,
+    compass: settings.compass,
     updated_at: new Date().toISOString(),
   };
 }
@@ -163,6 +165,7 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
         timer_default_minutes: Number(s.timer_default_minutes ?? 45),
         vision: s.vision ?? "",
         anchors: normalizeAnchors(s.anchors),
+        compass: normalizeCompass(s.compass),
         updated_at: s.updated_at ?? new Date().toISOString(),
       }
     : base.settings;

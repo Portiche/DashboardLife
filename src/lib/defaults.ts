@@ -1,5 +1,8 @@
 import type {
   Anchors,
+  Commitment,
+  Compass,
+  JourneyEvent,
   CockpitData,
   CockpitSettings,
   DailyLog,
@@ -51,6 +54,7 @@ export function createDefaultSettings(referenceDateKey = "2026-01-01"): CockpitS
     timer_default_minutes: 45,
     vision: "",
     anchors: createDefaultAnchors(),
+    compass: createDefaultCompass(),
     updated_at: `${today}T00:00:00.000Z`,
   };
 }
@@ -62,6 +66,73 @@ export const SUGGESTED_RULES = [
   "Quand ça ne va pas, j'appelle quelqu'un au lieu de m'isoler.",
   "Je choisis un lieu pour ce que j'y construis, pas pour ce que je fuis.",
 ];
+
+export function createDefaultCompass(): Compass {
+  return {
+    mission_title: "Mon année de reconstruction",
+    start_date: "",
+    end_date: "",
+    outcomes: [],
+    identity: "",
+    letter: "",
+    origin: "",
+    commitments: [],
+    journey: [],
+  };
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
+const num = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v ?? d) || d);
+const date = (v: unknown, d = "") => (typeof v === "string" && DATE_RE.test(v) ? v : d);
+
+export function normalizeCommitment(raw: Partial<Commitment>): Commitment {
+  return {
+    id: str(raw.id) || `c_${Math.random().toString(36).slice(2, 9)}`,
+    label: str(raw.label),
+    unit: str(raw.unit),
+    start_value: num(raw.start_value),
+    target_value: num(raw.target_value),
+    current_value: num(raw.current_value),
+    start_date: date(raw.start_date),
+    deadline: date(raw.deadline),
+    source: raw.source === "savings" ? "savings" : "manual",
+    direction: raw.direction === "down" ? "down" : "up",
+    history: Array.isArray(raw.history)
+      ? raw.history
+          .filter((h) => h && DATE_RE.test(String(h.date)))
+          .map((h) => ({ date: h.date, value: num(h.value) }))
+      : [],
+    archived: Boolean(raw.archived),
+  };
+}
+
+export function normalizeCompass(raw: unknown): Compass {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Compass>;
+  const base = createDefaultCompass();
+  const kinds = ["depart", "epreuve", "declic", "decision", "victoire"];
+  return {
+    mission_title: str(r.mission_title, base.mission_title) || base.mission_title,
+    start_date: date(r.start_date),
+    end_date: date(r.end_date),
+    outcomes: Array.isArray(r.outcomes) ? r.outcomes.filter((x): x is string => typeof x === "string") : [],
+    identity: str(r.identity),
+    letter: str(r.letter),
+    origin: str(r.origin),
+    commitments: Array.isArray(r.commitments) ? r.commitments.map((c) => normalizeCommitment(c ?? {})) : [],
+    journey: Array.isArray(r.journey)
+      ? r.journey
+          .filter((e): e is JourneyEvent => Boolean(e) && DATE_RE.test(String(e.date)))
+          .map((e) => ({
+            id: str(e.id) || `j_${Math.random().toString(36).slice(2, 9)}`,
+            date: e.date,
+            kind: (kinds.includes(e.kind) ? e.kind : "declic") as JourneyEvent["kind"],
+            title: str(e.title),
+            note: str(e.note),
+          }))
+      : [],
+  };
+}
 
 export function createDefaultAnchors(): Anchors {
   return { rules: [], truths: [], people: [] };
@@ -168,6 +239,7 @@ export function normalizeCockpitData(
       ...base.settings,
       ...(parsed.settings ?? {}),
       anchors: normalizeAnchors(parsed.settings?.anchors),
+      compass: normalizeCompass(parsed.settings?.compass),
     },
     impulse_decisions: Array.isArray(parsed.impulse_decisions) ? parsed.impulse_decisions : [],
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
@@ -208,6 +280,66 @@ export function generateDemoData(): CockpitData {
       "J'attends souvent le « bon moment » : décider vite me réussit mieux.",
     ],
     people: ["Maman", "Mon frère", "Un ami proche"],
+  };
+  settings.compass = {
+    mission_title: "Mon année de reconstruction",
+    start_date: addDays(today, -40),
+    end_date: addDays(today, 325),
+    outcomes: ["Avoir 6 000 € de côté", "Courir un semi-marathon", "Avoir sorti un projet perso, même imparfait"],
+    identity: "Quelqu'un de calme, de fiable, qui tient ses engagements envers lui-même.",
+    letter:
+      "Nous sommes le dernier jour. Je repense à l'hiver où tout s'est effondré, et je souris : c'est là que j'ai commencé à construire.",
+    origin:
+      "Je repars de zéro : peu d'énergie, peu d'épargne, l'impression de tourner en rond. Je veux m'en souvenir pour mesurer le chemin.",
+    commitments: [
+      {
+        id: "c1",
+        label: "Épargne de départ",
+        unit: "€",
+        start_value: 1450,
+        target_value: 6000,
+        current_value: 0,
+        start_date: addDays(today, -40),
+        deadline: addDays(today, 140),
+        source: "savings",
+        direction: "up",
+        history: [],
+      },
+      {
+        id: "c2",
+        label: "Courir un semi-marathon (km d'affilée)",
+        unit: "km",
+        start_value: 3,
+        target_value: 21,
+        current_value: 8,
+        start_date: addDays(today, -40),
+        deadline: addDays(today, 120),
+        source: "manual",
+        direction: "up",
+        history: [
+          { date: addDays(today, -20), value: 5 },
+          { date: addDays(today, -3), value: 8 },
+        ],
+      },
+      {
+        id: "c3",
+        label: "Poids",
+        unit: "kg",
+        start_value: 81,
+        target_value: 75,
+        current_value: 79.5,
+        start_date: addDays(today, -40),
+        deadline: addDays(today, 180),
+        source: "manual",
+        direction: "down",
+        history: [],
+      },
+    ],
+    journey: [
+      { id: "j1", date: addDays(today, -40), kind: "epreuve", title: "Le déclencheur", note: "Le moment où j'ai décidé que ça devait changer." },
+      { id: "j2", date: addDays(today, -26), kind: "decision", title: "J'ai pris rendez-vous", note: "" },
+      { id: "j3", date: addDays(today, -9), kind: "victoire", title: "Premier mois tenu", note: "" },
+    ],
   };
   settings.phases[0].steps = [
     { id: "s1", label: "Dormir à heures fixes", done: true },

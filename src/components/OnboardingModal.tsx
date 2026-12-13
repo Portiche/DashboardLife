@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, LifeBuoy, LineChart, Map, Moon, Plus, Sun, Sunrise, Wallet } from "lucide-react";
+import { Check, Compass, LifeBuoy, Moon, Plus, Route, Sun, Sunrise, Wallet } from "lucide-react";
 import { useCockpit } from "@/context/CockpitContext";
-import { Button, cx, Modal, TextArea } from "./ui";
+import { Button, cx, inputClass, Modal, TextArea } from "./ui";
+import { addDays } from "@/lib/date";
+import type { Compass as CompassT } from "@/types/cockpit";
 
-export const GUIDE_STORAGE_KEY = "cockpit_guide_v3_seen";
+export const GUIDE_STORAGE_KEY = "cockpit_guide_v4_seen";
 
 const HABIT_SUGGESTIONS = [
   "Couché avant minuit",
@@ -17,9 +19,10 @@ const HABIT_SUGGESTIONS = [
 ];
 
 export function OnboardingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data, updateSettings } = useCockpit();
+  const { data, updateSettings, todayKey } = useCockpit();
+  const setCompass = (fn: (c: CompassT) => CompassT) => updateSettings((p) => ({ ...p, compass: fn(p.compass) }));
   const [step, setStep] = useState(0);
-  const total = 4;
+  const total = 5;
 
   const finish = () => {
     window.localStorage.setItem(GUIDE_STORAGE_KEY, "1");
@@ -45,7 +48,7 @@ export function OnboardingModal({ open, onClose }: { open: boolean; onClose: () 
       onClose={finish}
       size="md"
       closeOnBackdrop={false}
-      title={["Bienvenue", "Ton pourquoi", "Tes habitudes", "Ta routine"][step]}
+      title={["Bienvenue", "Ton cap", "D'où tu pars", "Tes habitudes", "Ta routine"][step]}
       subtitle={`Étape ${step + 1} sur ${total}`}
       footer={
         <div className="flex items-center justify-between gap-2">
@@ -80,36 +83,87 @@ export function OnboardingModal({ open, onClose }: { open: boolean; onClose: () 
             Cet outil sert à une seule chose : <span className="font-semibold">t&apos;aider à te reconstruire, un jour à la fois.</span>
           </p>
           <p className="text-muted">
-            Pas besoin de tout remplir. Pas besoin d&apos;être parfait. L&apos;idée, c&apos;est de revenir chaque jour, même 1 minute.
+            Il répond à trois questions. Pas besoin de tout remplir, pas besoin d&apos;être parfait : reviens chaque jour, même 1 minute.
           </p>
           <div className="grid gap-2">
-            <Tab icon={<Sun className="h-4 w-4" />} name="Aujourd'hui" text="Ce que tu fais chaque jour : matin, journée, soir." />
-            <Tab icon={<Map className="h-4 w-4" />} name="Mon plan" text="Ton pourquoi, tes étapes concrètes et tes repères." />
-            <Tab icon={<Wallet className="h-4 w-4" />} name="Finances" text="Ton épargne et ton objectif." />
-            <Tab icon={<LineChart className="h-4 w-4" />} name="Progrès" text="Tes tendances, ton bilan de la semaine, tes victoires." />
+            <Tab icon={<Compass className="h-4 w-4" />} name="Où je vais ? · Mon cap" text="Ta mission datée, tes engagements chiffrés, ta lettre du dernier jour." />
+            <Tab icon={<Sun className="h-4 w-4" />} name="Qu'est-ce que je fais aujourd'hui ?" text="Matin, journée, soir. Une priorité suffit." />
+            <Tab icon={<Route className="h-4 w-4" />} name="D'où je viens ? · Mon parcours" text="Ton point de départ, le chemin parcouru, ta ligne de vie." />
+            <Tab icon={<Wallet className="h-4 w-4" />} name="Finances" text="Ton épargne, qui alimente tes engagements." />
           </div>
         </div>
       )}
 
       {step === 1 && (
-        <div className="space-y-3">
-          <p className="text-sm leading-relaxed text-muted">
-            Pourquoi tu fais tout ça ? Écris-le en une ou deux phrases. Il s&apos;affichera chaque jour en haut de l&apos;écran, et
-            surtout les jours où tu doutes.
-          </p>
-          <TextArea
-            autoFocus
-            rows={4}
-            value={data.settings.vision}
-            onChange={(e) => updateSettings((p) => ({ ...p, vision: e.target.value }))}
-            placeholder="Ex. : Me retrouver, mettre de l'argent de côté pour partir, et redevenir quelqu'un dont je suis fier."
-            className="text-[15px]"
-          />
-          <p className="text-[11px] text-faint">Tu pourras le modifier à tout moment dans Mon plan.</p>
+        <div className="space-y-4">
+          <div>
+            <p className="mb-2 text-sm text-muted">Sur combien de temps tu te donnes pour changer les choses ?</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { d: 90, l: "3 mois" },
+                { d: 180, l: "6 mois" },
+                { d: 365, l: "1 an" },
+              ].map((o) => {
+                const on =
+                  data.settings.compass.start_date === todayKey && data.settings.compass.end_date === addDays(todayKey, o.d);
+                return (
+                  <button
+                    key={o.d}
+                    type="button"
+                    onClick={() => setCompass((c) => ({ ...c, start_date: todayKey, end_date: addDays(todayKey, o.d) }))}
+                    className={cx(
+                      "rounded-full border px-3.5 py-2 text-sm transition",
+                      on ? "border-transparent bg-good/15 text-good" : "border-line text-muted hover:border-line-strong hover:text-ink"
+                    )}
+                  >
+                    {o.l}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm text-muted">Pourquoi tu fais tout ça ? (affiché chaque jour)</p>
+            <TextArea
+              rows={3}
+              value={data.settings.vision}
+              onChange={(e) => updateSettings((p) => ({ ...p, vision: e.target.value }))}
+              placeholder="Ex. : Me retrouver, mettre de l'argent de côté pour partir, et redevenir quelqu'un dont je suis fier."
+              className="text-[15px]"
+            />
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm text-muted">Au dernier jour, j&apos;ai réussi à…</p>
+            <input
+              value={data.settings.compass.outcomes[0] ?? ""}
+              onChange={(e) =>
+                setCompass((c) => ({ ...c, outcomes: [e.target.value, ...c.outcomes.slice(1)].filter((x, i) => i === 0 || x) }))
+              }
+              placeholder="Ton résultat le plus important (tu en ajouteras d'autres dans Mon cap)"
+              className={inputClass}
+            />
+          </div>
         </div>
       )}
 
       {step === 2 && (
+        <div className="space-y-3">
+          <p className="text-sm leading-relaxed text-muted">
+            Écris honnêtement où tu en es aujourd&apos;hui. Personne d&apos;autre ne le lira. Dans quelques mois, tu le reliras et tu
+            mesureras le chemin.
+          </p>
+          <TextArea
+            rows={6}
+            value={data.settings.compass.origin}
+            onChange={(e) => setCompass((c) => ({ ...c, origin: e.target.value }))}
+            placeholder="Ma situation, ce qui fait mal, ce que je veux laisser derrière moi…"
+            className="text-[15px]"
+          />
+          <p className="text-[11px] text-faint">Tu le retrouveras dans Mon parcours.</p>
+        </div>
+      )}
+
+      {step === 3 && (
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-muted">
             Choisis 2 à 4 habitudes simples qui te font du bien. Commence petit : mieux vaut 3 habitudes tenues que 8 abandonnées.
@@ -140,7 +194,7 @@ export function OnboardingModal({ open, onClose }: { open: boolean; onClose: () 
         </div>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <div className="space-y-3 text-sm">
           <Ritual icon={<Sunrise className="h-4 w-4" />} when="Le matin · 1 min" text="Ton énergie, et LA chose que tu fais aujourd'hui." />
           <Ritual icon={<Sun className="h-4 w-4" />} when="Dans la journée" text="Tu coches ta priorité et tes habitudes." />
@@ -151,8 +205,8 @@ export function OnboardingModal({ open, onClose }: { open: boolean; onClose: () 
             text="Le bouton « Coup de mou » te remet tes repères sous les yeux. Rien ne se décide sous le coup de l'émotion."
           />
           <p className="pt-2 text-muted">
-            Premier pas conseillé : ouvre <span className="text-ink">Mon plan</span> et écris les 2 ou 3 prochaines actions
-            concrètes de ton étape en cours.
+            Premier pas conseillé : ouvre <span className="text-ink">Mon cap</span> et ajoute 2 ou 3 engagements chiffrés
+            (une épargne, un sport, un nombre de candidatures…).
           </p>
         </div>
       )}

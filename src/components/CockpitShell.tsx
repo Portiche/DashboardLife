@@ -8,8 +8,8 @@ import {
   Cloud,
   CloudOff,
   LifeBuoy,
-  LineChart,
-  Map,
+  Compass,
+  Route,
   Plus,
   RefreshCw,
   Settings,
@@ -27,6 +27,7 @@ import { SosModal } from "./SosModal";
 import { GUIDE_STORAGE_KEY, OnboardingModal } from "./OnboardingModal";
 import { FinanceView } from "./FinanceView";
 import { ProgressView } from "./ProgressView";
+import { JourneyView } from "./JourneyView";
 import { SettingsModal } from "./SettingsModal";
 import { AuthModal } from "./AuthModal";
 import { QuickTransactionModal } from "./QuickTransactionModal";
@@ -39,9 +40,9 @@ const TABS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: "today", label: "Aujourd'hui", hint: "Un jour à la fois", icon: Sun },
-  { id: "plan", label: "Mon plan", hint: "Pourquoi, étapes et repères", icon: Map },
+  { id: "plan", label: "Mon cap", hint: "Où je vais, et comment", icon: Compass },
+  { id: "progress", label: "Mon parcours", hint: "D'où je viens, le chemin parcouru", icon: Route },
   { id: "finances", label: "Finances", hint: "Épargne et dépenses", icon: Wallet },
-  { id: "progress", label: "Progrès", hint: "Tendances, bilan et victoires", icon: LineChart },
 ];
 
 function SyncPill({ onOpenAuth, compact = false }: { onOpenAuth: () => void; compact?: boolean }) {
@@ -306,12 +307,19 @@ function CockpitWorkspace() {
             {activeTab === "plan" && <PlanView />}
             {activeTab === "finances" && <FinanceView onAddTransaction={() => setTxOpen(true)} />}
             {activeTab === "progress" && (
-              <ProgressView
-                onOpenDay={(date) => {
-                  setSelectedDate(date);
-                  goTo("today");
-                }}
-              />
+              <div className="space-y-5">
+                <JourneyView />
+                <div className="flex items-center gap-3 pt-4">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-faint">Mes tendances</span>
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+                <ProgressView
+                  onOpenDay={(date) => {
+                    setSelectedDate(date);
+                    goTo("today");
+                  }}
+                />
+              </div>
             )}
           </div>
         </main>
