@@ -18,10 +18,11 @@ import { useCockpit } from "@/context/CockpitContext";
 import {
   computeCommitmentPace,
   computeMissionProgress,
-  currentSavings,
+  commitmentCtx,
   formatValue,
   PACE_LABEL,
   PACE_TONE,
+  type ValueCtx,
 } from "@/lib/compass";
 import { addDays, formatShortDateFr } from "@/lib/date";
 import type { Commitment, Compass } from "@/types/cockpit";
@@ -277,7 +278,7 @@ function newCommitment(todayKey: string, compass: Compass): Commitment {
 export function CommitmentsCard() {
   const { compass, setCompass, todayKey, data } = useCompass();
   const [editing, setEditing] = useState<Commitment | null>(null);
-  const savings = useMemo(() => currentSavings(data), [data]);
+  const savings = useMemo(() => commitmentCtx(data), [data]);
   const active = compass.commitments.filter((c) => !c.archived);
 
   const save = (c: Commitment) => {
@@ -342,7 +343,7 @@ function CommitmentTile({
   onEdit,
 }: {
   c: Commitment;
-  savings: number;
+  savings: ValueCtx;
   todayKey: string;
   onEdit: () => void;
 }) {
@@ -356,6 +357,7 @@ function CommitmentTile({
           <p className="mt-0.5 text-[11px] text-faint">
             avant le {c.deadline ? formatShortDateFr(c.deadline) : "—"}
             {c.source === "savings" && " · suit ton épargne"}
+            {c.source === "strava" && " · depuis Strava"}
           </p>
         </div>
         <Badge tone={tone}>{PACE_LABEL[pace.status]}</Badge>
@@ -393,7 +395,7 @@ function CommitmentTile({
       </div>
 
       <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
-        {c.source === "manual" ? <QuickUpdate c={c} /> : <span className="flex-1 text-[11px] text-faint">Mis à jour depuis Finances</span>}
+        {c.source === "manual" ? <QuickUpdate c={c} /> : <span className="flex-1 text-[11px] text-faint">{c.source === "strava" ? "Calculé depuis Strava" : "Mis à jour depuis Finances"}</span>}
         <IconButton label="Modifier" onClick={onEdit} className="h-8 w-8">
           <PenLine className="h-3.5 w-3.5" />
         </IconButton>
@@ -484,7 +486,9 @@ function CommitmentForm({
     start: String(initial.start_value || ""),
     target: String(initial.target_value || ""),
     current: String(initial.current_value || ""),
+    step: initial.quick_step === undefined ? "" : String(initial.quick_step),
   });
+  const { data } = useCockpit();
   const set = (p: Partial<Commitment>) => setF((x) => ({ ...x, ...p }));
   const toNum = (s: string) => Number(s.replace(",", ".")) || 0;
 
@@ -502,6 +506,7 @@ function CommitmentForm({
       target_value: target,
       current_value: current,
       direction: target < start ? "down" : "up",
+      quick_step: nums.step.trim() === "" ? undefined : Math.max(0, toNum(nums.step)),
     });
   };
 
@@ -522,10 +527,42 @@ function CommitmentForm({
         value={f.source}
         onChange={(v) => set({ source: v as Commitment["source"] })}
         options={[
-          { value: "manual", label: "Je mets à jour moi-même" },
-          { value: "savings", label: "Suit mon épargne" },
+          { value: "manual", label: "À la main" },
+          { value: "savings", label: "Mon épargne" },
+          { value: "strava", label: "Strava" },
         ]}
       />
+      {f.source === "strava" && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Je compte">
+            <select
+              value={f.strava_metric ?? "count"}
+              onChange={(e) => set({ strava_metric: e.target.value as Commitment["strava_metric"] })}
+              className={inputClass}
+            >
+              <option value="count">Le nombre de séances</option>
+              <option value="km">Les kilomètres</option>
+              <option value="hours">Les heures</option>
+            </select>
+          </Field>
+          <Field label="Activités">
+            <select
+              value={f.strava_filter ?? "all"}
+              onChange={(e) => set({ strava_filter: e.target.value as Commitment["strava_filter"] })}
+              className={inputClass}
+            >
+              <option value="all">Toutes</option>
+              <option value="run">Course</option>
+              <option value="ride">Vélo</option>
+              <option value="walk">Marche / rando</option>
+              <option value="workout">Muscu / renfo</option>
+            </select>
+          </Field>
+          {!data.settings.integrations.strava && (
+            <p className="col-span-2 text-[11px] text-warn">Connecte Strava dans Paramètres → Connexions pour que la valeur se remplisse.</p>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-3">
         <Field label="Au départ">
           <input inputMode="decimal" value={nums.start} onChange={(e) => setNums((n) => ({ ...n, start: e.target.value }))} placeholder="0" className={inputClass} />
@@ -544,9 +581,35 @@ function CommitmentForm({
         </Field>
       </div>
       {f.source === "manual" && (
-        <Field label="Où j'en suis aujourd'hui" hint="optionnel">
-          <input inputMode="decimal" value={nums.current} onChange={(e) => setNums((n) => ({ ...n, current: e.target.value }))} placeholder="Même valeur qu'au départ" className={inputClass} />
-        </Field>
+        <>
+          <Field label="Où j'en suis aujourd'hui" hint="optionnel">
+            <input inputMode="decimal" value={nums.current} onChange={(e) => setNums((n) => ({ ...n, current: e.target.value }))} placeholder="Même valeur qu'au départ" className={inputClass} />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Bouton rapide" hint="0 = aucun">
+              <input
+                inputMode="decimal"
+                value={nums.step}
+                onChange={(e) => setNums((n) => ({ ...n, step: e.target.value }))}
+                placeholder="1"
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Coche aussi l'habitude">
+              <select value={f.habit_id ?? "__auto"} onChange={(e) => set({ habit_id: e.target.value === "__auto" ? undefined : e.target.value })} className={inputClass}>
+                <option value="__auto">Automatique</option>
+                <option value="">Aucune</option>
+                {data.settings.habits
+                  .filter((h) => !h.archived)
+                  .map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.label}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          </div>
+        </>
       )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Je commence le">
@@ -584,7 +647,7 @@ function CommitmentForm({
 /** Version compacte pour l'écran du jour. */
 export function CommitmentsQuick({ onOpenCap }: { onOpenCap: () => void }) {
   const { compass, todayKey, data } = useCompass();
-  const savings = useMemo(() => currentSavings(data), [data]);
+  const savings = useMemo(() => commitmentCtx(data), [data]);
   const active = compass.commitments.filter((c) => !c.archived);
 
   if (active.length === 0) {
@@ -636,7 +699,7 @@ export function CommitmentsQuick({ onOpenCap }: { onOpenCap: () => void }) {
                 </div>
               ) : (
                 <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
-                  <Wallet className="h-3 w-3" /> Suit ton épargne automatiquement
+                  <Wallet className="h-3 w-3" /> {c.source === "strava" ? "Calculé depuis Strava" : "Suit ton épargne automatiquement"}
                 </p>
               )}
             </div>

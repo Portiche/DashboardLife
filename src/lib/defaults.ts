@@ -2,7 +2,10 @@ import type {
   Anchors,
   Commitment,
   Compass,
+  Integrations,
   JourneyEvent,
+  StravaActivity,
+  StravaConnection,
   CockpitData,
   CockpitSettings,
   DailyLog,
@@ -55,6 +58,7 @@ export function createDefaultSettings(referenceDateKey = "2026-01-01"): CockpitS
     vision: "",
     anchors: createDefaultAnchors(),
     compass: createDefaultCompass(),
+    integrations: {},
     updated_at: `${today}T00:00:00.000Z`,
   };
 }
@@ -96,7 +100,11 @@ export function normalizeCommitment(raw: Partial<Commitment>): Commitment {
     current_value: num(raw.current_value),
     start_date: date(raw.start_date),
     deadline: date(raw.deadline),
-    source: raw.source === "savings" ? "savings" : "manual",
+    source: raw.source === "savings" || raw.source === "strava" ? raw.source : "manual",
+    quick_step: raw.quick_step === undefined ? undefined : num(raw.quick_step),
+    habit_id: typeof raw.habit_id === "string" ? raw.habit_id : undefined,
+    strava_metric: raw.strava_metric === "km" || raw.strava_metric === "hours" ? raw.strava_metric : "count",
+    strava_filter: (["run", "ride", "walk", "workout"] as const).find((f) => f === raw.strava_filter) ?? "all",
     direction: raw.direction === "down" ? "down" : "up",
     history: Array.isArray(raw.history)
       ? raw.history
@@ -132,6 +140,29 @@ export function normalizeCompass(raw: unknown): Compass {
           }))
       : [],
   };
+}
+
+export function normalizeIntegrations(raw: unknown): Integrations {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Integrations>;
+  const out: Integrations = {};
+  const st = r.strava as Partial<StravaConnection> | undefined;
+  if (st && typeof st.access_token === "string" && typeof st.refresh_token === "string") {
+    out.strava = {
+      access_token: st.access_token,
+      refresh_token: st.refresh_token,
+      expires_at: num(st.expires_at),
+      athlete: str(st.athlete),
+      connected_at: str(st.connected_at),
+      last_sync: typeof st.last_sync === "string" ? st.last_sync : null,
+      habit_id: str(st.habit_id),
+      activities: Array.isArray(st.activities)
+        ? st.activities
+            .filter((a): a is StravaActivity => Boolean(a) && DATE_RE.test(String(a.date)))
+            .map((a) => ({ id: num(a.id), date: a.date, type: str(a.type), name: str(a.name), km: num(a.km), minutes: num(a.minutes) }))
+        : [],
+    };
+  }
+  return out;
 }
 
 export function createDefaultAnchors(): Anchors {
@@ -240,6 +271,7 @@ export function normalizeCockpitData(
       ...(parsed.settings ?? {}),
       anchors: normalizeAnchors(parsed.settings?.anchors),
       compass: normalizeCompass(parsed.settings?.compass),
+      integrations: normalizeIntegrations(parsed.settings?.integrations),
     },
     impulse_decisions: Array.isArray(parsed.impulse_decisions) ? parsed.impulse_decisions : [],
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],

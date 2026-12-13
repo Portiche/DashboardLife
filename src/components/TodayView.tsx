@@ -34,6 +34,7 @@ import {
 import { addDays, formatShortDateFr } from "@/lib/date";
 import { computeMissionProgress } from "@/lib/compass";
 import { CommitmentsQuick } from "./CompassCards";
+import { QuickActionsBar } from "./QuickActions";
 import type { CockpitTab, DailyLog } from "@/types/cockpit";
 import {
   Badge,
@@ -54,6 +55,8 @@ import {
 type Props = {
   onNavigate: (tab: CockpitTab, anchor?: string) => void;
   onOpenSos: () => void;
+  onExpense: () => void;
+  onIncome: () => void;
 };
 
 type Moment = "morning" | "day" | "evening";
@@ -90,7 +93,7 @@ function greeting(hour: number) {
   return "Bonsoir";
 }
 
-export function TodayView({ onNavigate, onOpenSos }: Props) {
+export function TodayView({ onNavigate, onOpenSos, onExpense, onIncome }: Props) {
   const { data, selectedDate, todayKey, currentLog, updateDailyLog } = useCockpit();
   const now = useNow();
   const isToday = selectedDate === todayKey;
@@ -217,6 +220,8 @@ export function TodayView({ onNavigate, onOpenSos }: Props) {
         </div>
         </div>
       </section>
+
+      {isToday && <QuickActionsBar onExpense={onExpense} onIncome={onIncome} />}
 
       {/* ---------------------------------------------------------- MATIN */}
       <MomentSection

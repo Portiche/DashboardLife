@@ -1,4 +1,4 @@
-import type { CockpitData, Commitment, Compass, JourneyKind } from "@/types/cockpit";
+import type { CockpitData, Commitment, Compass, JourneyKind, StravaActivity, StravaFilter } from "@/types/cockpit";
 import { computeFinanceMetrics } from "./analytics";
 import { parseDateKey } from "./date";
 
@@ -47,12 +47,46 @@ export type CommitmentPace = {
   status: PaceStatus;
 };
 
-export function resolveCommitmentValue(c: Commitment, savings: number) {
-  return c.source === "savings" ? savings : c.current_value;
+export type ValueCtx = { savings: number; activities: StravaActivity[] };
+
+const STRAVA_TYPES: Record<Exclude<StravaFilter, "all">, string[]> = {
+  run: ["Run", "TrailRun", "VirtualRun"],
+  ride: ["Ride", "VirtualRide", "EBikeRide", "GravelRide", "MountainBikeRide"],
+  walk: ["Walk", "Hike"],
+  workout: ["WeightTraining", "Workout", "Crossfit", "HighIntensityIntervalTraining", "Yoga", "Pilates"],
+};
+
+export function filterActivities(list: StravaActivity[], filter: StravaFilter = "all", fromKey = "", toKey = "") {
+  return list.filter(
+    (a) =>
+      (filter === "all" || STRAVA_TYPES[filter].includes(a.type)) &&
+      (!fromKey || a.date >= fromKey) &&
+      (!toKey || a.date <= toKey)
+  );
 }
 
-export function computeCommitmentPace(c: Commitment, todayKey: string, savings: number): CommitmentPace {
-  const current = resolveCommitmentValue(c, savings);
+export function resolveCommitmentValue(c: Commitment, ctx: number | ValueCtx) {
+  const { savings, activities } = typeof ctx === "number" ? { savings: ctx, activities: [] } : ctx;
+  if (c.source === "savings") return savings;
+  if (c.source === "strava") {
+    const acts = filterActivities(activities, c.strava_filter, c.start_date);
+    const total =
+      c.strava_metric === "km"
+        ? acts.reduce((n, a) => n + a.km, 0)
+        : c.strava_metric === "hours"
+          ? acts.reduce((n, a) => n + a.minutes, 0) / 60
+          : acts.length;
+    return c.start_value + total;
+  }
+  return c.current_value;
+}
+
+export function commitmentCtx(data: CockpitData): ValueCtx {
+  return { savings: currentSavings(data), activities: data.settings.integrations.strava?.activities ?? [] };
+}
+
+export function computeCommitmentPace(c: Commitment, todayKey: string, ctx: number | ValueCtx): CommitmentPace {
+  const current = resolveCommitmentValue(c, ctx);
   const range = c.target_value - c.start_value;
   const sign = c.direction === "down" ? -1 : 1;
   const span = Math.abs(range) || 1;

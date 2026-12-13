@@ -11,6 +11,7 @@ import {
   createEmptyCockpitData,
   normalizeAnchors,
   normalizeCompass,
+  normalizeIntegrations,
   normalizeCockpitData,
   normalizeDailyLog,
   normalizeProject,
@@ -107,6 +108,7 @@ function settingsRow(userId: string, settings: CockpitSettings) {
     vision: settings.vision,
     anchors: settings.anchors,
     compass: settings.compass,
+    integrations: settings.integrations,
     updated_at: new Date().toISOString(),
   };
 }
@@ -166,6 +168,7 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
         vision: s.vision ?? "",
         anchors: normalizeAnchors(s.anchors),
         compass: normalizeCompass(s.compass),
+        integrations: normalizeIntegrations(s.integrations),
         updated_at: s.updated_at ?? new Date().toISOString(),
       }
     : base.settings;

@@ -18,6 +18,7 @@ create table if not exists public.cockpit_settings (
   vision text not null default '',
   anchors jsonb not null default '{}'::jsonb,
   compass jsonb not null default '{}'::jsonb,
+  integrations jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
 

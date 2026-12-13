@@ -70,6 +70,7 @@ type CockpitContextValue = {
   resolveImpulseDecision: (id: string, status: Exclude<ImpulseStatus, "pending">) => void;
   deleteImpulseDecision: (id: string) => void;
   addTransaction: (input: Omit<FinanceTransaction, "id" | "created_at">) => void;
+  addTransactions: (inputs: Array<Omit<FinanceTransaction, "id" | "created_at">>) => string[];
   deleteTransaction: (id: string) => void;
   addProject: (input: {
     name: string;
@@ -384,6 +385,17 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
     [runRemoteTask]
   );
 
+  const addTransactions = useCallback(
+    (inputs: Array<Omit<FinanceTransaction, "id" | "created_at">>) => {
+      const now = new Date().toISOString();
+      const txs: FinanceTransaction[] = inputs.map((input) => ({ ...input, id: crypto.randomUUID(), created_at: now }));
+      setData((prev) => ({ ...prev, transactions: [...txs, ...prev.transactions] }));
+      for (const tx of txs) runRemoteTask(`tx_${tx.id}`, (uid) => upsertTransactionRemote(uid, tx));
+      return txs.map((t) => t.id);
+    },
+    [runRemoteTask]
+  );
+
   const deleteTransaction = useCallback(
     (id: string) => {
       setData((prev) => ({
@@ -591,6 +603,7 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
     resolveImpulseDecision,
     deleteImpulseDecision,
     addTransaction,
+    addTransactions,
     deleteTransaction,
     addProject,
     updateProject,

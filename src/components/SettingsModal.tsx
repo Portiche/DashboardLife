@@ -3,22 +3,27 @@
 import React, { useRef, useState } from "react";
 import { Archive, ArchiveRestore, Check, Database, Download, Plus, Trash2, Upload } from "lucide-react";
 import { useCockpit } from "@/context/CockpitContext";
+import { ConnectionsPanel } from "./ConnectionsPanel";
 import { Button, cx, Field, IconButton, inputClass, Modal, Segmented, TextArea } from "./ui";
 
-type Section = "general" | "habits" | "finance" | "data";
+export type Section = "general" | "habits" | "finance" | "connections" | "data";
 
 export function SettingsModal({
   open,
   onClose,
   onOpenGuide,
+  onOpenBankImport,
+  initialSection = "general",
 }: {
   open: boolean;
   onClose: () => void;
   onOpenGuide: () => void;
+  onOpenBankImport: () => void;
+  initialSection?: Section;
 }) {
   const { data, updateSettings, loadDemoData, clearAllData, exportJson, importJson } = useCockpit();
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const [section, setSection] = useState<Section>("general");
+  const [section, setSection] = useState<Section>(initialSection);
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmDemo, setConfirmDemo] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -65,6 +70,7 @@ export function SettingsModal({
           { value: "general", label: "Général" },
           { value: "habits", label: "Habitudes" },
           { value: "finance", label: "Finances" },
+          { value: "connections", label: "Connexions" },
           { value: "data", label: "Données" },
         ]}
       />
@@ -237,6 +243,8 @@ export function SettingsModal({
           </div>
         </div>
       )}
+
+      {section === "connections" && <ConnectionsPanel onOpenBankImport={onOpenBankImport} />}
 
       {section === "data" && (
         <div className="space-y-5">

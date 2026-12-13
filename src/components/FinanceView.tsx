@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDownRight, ArrowUpRight, Check, Flag, PieChart, Plus, Receipt, Search, Trash2, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, Flag, PieChart, Plus, Receipt, Search, Trash2, TrendingUp, Landmark } from "lucide-react";
 import { useCockpit } from "@/context/CockpitContext";
 import { computeExpenseBreakdown, computeFinanceMetrics, computeSavingsProjection } from "@/lib/analytics";
 import { formatCurrencyEUR, formatShortDateFr, parseDateKey } from "@/lib/date";
@@ -10,7 +10,7 @@ import { Badge, Button, Card, cx, EmptyState, IconButton, inputClass, ProgressBa
 
 const CATEGORY_COLORS = ["#34d399", "#60a5fa", "#a78bfa", "#fbbf24", "#fb7185", "#22d3ee", "#f472b6", "#94a3b8"];
 
-export function FinanceView({ onAddTransaction }: { onAddTransaction: () => void }) {
+export function FinanceView({ onAddTransaction, onImport }: { onAddTransaction: () => void; onImport: () => void }) {
   const { data, todayKey, hydrated } = useCockpit();
 
   const metrics = useMemo(
@@ -60,9 +60,14 @@ export function FinanceView({ onAddTransaction }: { onAddTransaction: () => void
               </p>
             )}
           </div>
-          <Button variant="primary" onClick={onAddTransaction}>
-            <Plus className="h-4 w-4" /> Mouvement
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={onImport}>
+              <Landmark className="h-4 w-4" /> Importer un relevé
+            </Button>
+            <Button variant="primary" onClick={onAddTransaction}>
+              <Plus className="h-4 w-4" /> Mouvement
+            </Button>
+          </div>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <Stat label={`Entrées · ${monthLabel}`} value={formatCurrencyEUR(metrics.monthIncome)} tone="good" />

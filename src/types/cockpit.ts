@@ -33,12 +33,48 @@ export type Commitment = {
   current_value: number;
   start_date: string; // YYYY-MM-DD
   deadline: string; // YYYY-MM-DD
-  /** "savings" : la valeur suit automatiquement l'épargne de l'onglet Finances. */
-  source: "manual" | "savings";
+  /**
+   * "savings" : suit l'épargne de l'onglet Finances.
+   * "strava" : calculé depuis tes activités Strava.
+   */
+  source: "manual" | "savings" | "strava";
+  /** Bouton d'action rapide : +quick_step (0 = pas de bouton). */
+  quick_step?: number;
+  /** Habitude cochée automatiquement quand on utilise le bouton rapide. */
+  habit_id?: string;
+  strava_metric?: "count" | "km" | "hours";
+  strava_filter?: StravaFilter;
   /** "down" pour un objectif qui doit baisser (ex. poids). */
   direction: "up" | "down";
   history: Array<{ date: string; value: number }>;
   archived?: boolean;
+};
+
+export type StravaFilter = "all" | "run" | "ride" | "walk" | "workout";
+
+export type StravaActivity = {
+  id: number;
+  date: string; // YYYY-MM-DD (heure locale de l'activité)
+  type: string;
+  name: string;
+  km: number;
+  minutes: number;
+};
+
+export type StravaConnection = {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number; // epoch secondes
+  athlete: string;
+  connected_at: string;
+  last_sync: string | null;
+  /** Habitude cochée les jours avec au moins une activité ("" = aucune). */
+  habit_id: string;
+  activities: StravaActivity[];
+};
+
+export type Integrations = {
+  strava?: StravaConnection;
 };
 
 export type JourneyKind = "depart" | "epreuve" | "declic" | "decision" | "victoire";
@@ -91,6 +127,7 @@ export type CockpitSettings = {
   vision: string;
   anchors: Anchors;
   compass: Compass;
+  integrations: Integrations;
   updated_at: string;
 };
 

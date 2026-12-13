@@ -9,11 +9,19 @@ import { Button, cx, Field, inputClass, Modal } from "./ui";
 export const INCOME_CATEGORIES = ["Salaire", "Mission", "Freelance", "Vente", "Autre"];
 export const EXPENSE_CATEGORIES = ["Loyer", "Courses", "Transport", "Loisirs", "Factures", "Santé", "Abonnements", "Autre"];
 
-export function QuickTransactionModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function QuickTransactionModal({
+  open,
+  onClose,
+  initialType = "expense",
+}: {
+  open: boolean;
+  onClose: () => void;
+  initialType?: TransactionType;
+}) {
   const { todayKey, addTransaction } = useCockpit();
-  const [txType, setTxType] = useState<TransactionType>("expense");
+  const [txType, setTxType] = useState<TransactionType>(initialType);
   const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState(EXPENSE_CATEGORIES[1]);
+  const [category, setCategory] = useState(initialType === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[1]);
   const [date, setDate] = useState("");
   const [note, setNote] = useState("");
 

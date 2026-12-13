@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Footprints, Mountain, Plus, Route, X } from "lucide-react";
 import { useCockpit } from "@/context/CockpitContext";
-import { computeCommitmentPace, computeDistance, currentSavings, daysSince, formatValue, JOURNEY_KINDS } from "@/lib/compass";
+import { computeCommitmentPace, computeDistance, commitmentCtx, daysSince, formatValue, JOURNEY_KINDS } from "@/lib/compass";
 import { formatCurrencyEUR, formatFullDateFr, formatShortDateFr } from "@/lib/date";
 import type { JourneyEvent, JourneyKind } from "@/types/cockpit";
 import { Badge, Button, Card, cx, Field, IconButton, inputClass, Stat, TextArea } from "./ui";
@@ -94,7 +94,7 @@ function OriginCard() {
 function DistanceCard() {
   const { data, todayKey } = useCockpit();
   const d = useMemo(() => computeDistance(data, todayKey), [data, todayKey]);
-  const savings = useMemo(() => currentSavings(data), [data]);
+  const savings = useMemo(() => commitmentCtx(data), [data]);
   const commitments = data.settings.compass.commitments.filter((c) => !c.archived);
   const savingsDelta = d.savingsNow - d.savingsThen;
 

@@ -1,7 +1,7 @@
 {
-  "name": "Life & Execution Cockpit",
+  "name": "Cockpit — Discipline & Progression",
   "short_name": "Cockpit",
-  "description": "Pilotage quotidien rapide : cap, finances, énergie, exécution 1-1-1 et radar mental.",
+  "description": "Mon cap, ma journée, mon parcours : un outil pour se reconstruire, un jour à la fois.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -24,6 +24,41 @@
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Séance faite",
+      "short_name": "Séance",
+      "url": "/?do=seance",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Nouvelle dépense",
+      "short_name": "Dépense",
+      "url": "/?do=depense",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Coup de mou",
+      "short_name": "Coup de mou",
+      "url": "/?do=sos",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

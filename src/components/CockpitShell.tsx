@@ -28,6 +28,10 @@ import { GUIDE_STORAGE_KEY, OnboardingModal } from "./OnboardingModal";
 import { FinanceView } from "./FinanceView";
 import { ProgressView } from "./ProgressView";
 import { JourneyView } from "./JourneyView";
+import { BankImportModal } from "./BankImportModal";
+import { QuickActionsSheet } from "./QuickActions";
+import { IntegrationsBridge } from "./IntegrationsBridge";
+import { Toaster } from "./Toaster";
 import { SettingsModal } from "./SettingsModal";
 import { AuthModal } from "./AuthModal";
 import { QuickTransactionModal } from "./QuickTransactionModal";
@@ -145,6 +149,13 @@ function CockpitWorkspace() {
   const [txOpen, setTxOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [txType, setTxType] = useState<"expense" | "income">("expense");
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [bankOpen, setBankOpen] = useState(false);
+  const openTx = useCallback((t: "expense" | "income" = "expense") => {
+    setTxType(t);
+    setTxOpen(true);
+  }, []);
 
   // Guide de démarrage à la première visite
   useEffect(() => {
@@ -154,10 +165,13 @@ function CockpitWorkspace() {
 
   // Mémorise l'onglet dans l'URL (#finances…) pour garder sa place au rechargement
   useEffect(() => {
-    const fromHash = window.location.hash.replace("#", "") as CockpitTab;
-    if (TABS.some((t) => t.id === fromHash)) {
-      queueMicrotask(() => setActiveTab(fromHash));
-    }
+    const apply = () => {
+      const fromHash = window.location.hash.replace("#", "") as CockpitTab;
+      if (TABS.some((t) => t.id === fromHash)) queueMicrotask(() => setActiveTab(fromHash));
+    };
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
   }, []);
 
   const goTo = useCallback((tab: CockpitTab, anchor?: string) => {
@@ -179,6 +193,7 @@ function CockpitWorkspace() {
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < TABS.length) goTo(TABS[idx].id);
       if (e.key.toLowerCase() === "n") setTxOpen(true);
+      if (e.key.toLowerCase() === "a") setQuickOpen(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -303,9 +318,16 @@ function CockpitWorkspace() {
 
         <main className="mx-auto max-w-5xl px-4 pt-5 pb-32 sm:px-6 lg:pb-16">
           <div key={activeTab} className="animate-fade-up">
-            {activeTab === "today" && <TodayView onNavigate={goTo} onOpenSos={() => setSosOpen(true)} />}
+            {activeTab === "today" && (
+              <TodayView
+                onNavigate={goTo}
+                onOpenSos={() => setSosOpen(true)}
+                onExpense={() => openTx("expense")}
+                onIncome={() => openTx("income")}
+              />
+            )}
             {activeTab === "plan" && <PlanView />}
-            {activeTab === "finances" && <FinanceView onAddTransaction={() => setTxOpen(true)} />}
+            {activeTab === "finances" && <FinanceView onAddTransaction={() => openTx("expense")} onImport={() => setBankOpen(true)} />}
             {activeTab === "progress" && (
               <div className="space-y-5">
                 <JourneyView />
@@ -337,8 +359,8 @@ function CockpitWorkspace() {
           <div className="flex justify-center">
             <button
               type="button"
-              onClick={() => setTxOpen(true)}
-              aria-label="Ajouter un mouvement"
+              onClick={() => setQuickOpen(true)}
+              aria-label="Action rapide"
               className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-canvas shadow-lg shadow-black/40 transition active:scale-95"
             >
               <Plus className="h-5 w-5" strokeWidth={2.5} />
@@ -357,11 +379,25 @@ function CockpitWorkspace() {
           setSettingsOpen(false);
           setGuideOpen(true);
         }}
+        onOpenBankImport={() => {
+          setSettingsOpen(false);
+          setBankOpen(true);
+        }}
       />
+      <BankImportModal open={bankOpen} onClose={() => setBankOpen(false)} />
+      <QuickActionsSheet
+        open={quickOpen}
+        onClose={() => setQuickOpen(false)}
+        onExpense={() => openTx("expense")}
+        onIncome={() => openTx("income")}
+        onSos={() => setSosOpen(true)}
+      />
+      <IntegrationsBridge onExpense={() => openTx("expense")} onSos={() => setSosOpen(true)} />
+      <Toaster />
       <SosModal open={sosOpen} onClose={() => setSosOpen(false)} onNavigate={goTo} />
       <OnboardingModal open={guideOpen} onClose={() => setGuideOpen(false)} />
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
-      <QuickTransactionModal open={txOpen} onClose={() => setTxOpen(false)} />
+      <QuickTransactionModal key={txType} initialType={txType} open={txOpen} onClose={() => setTxOpen(false)} />
     </div>
   );
 }
