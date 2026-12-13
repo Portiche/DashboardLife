@@ -208,6 +208,11 @@ function Label({ children }: { children: React.ReactNode }) {
 /* ================================================== Démarrer la journée */
 
 export function StartDayFlow({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return open ? <StartDayFlowInner onClose={onClose} /> : null;
+}
+
+function StartDayFlowInner({ onClose }: { onClose: () => void }) {
+  const open = true;
   const { data, selectedDate, todayKey, currentLog, updateDailyLog } = useCockpit();
   const patch = (p: Partial<DailyLog>) => updateDailyLog(selectedDate, (prev) => ({ ...prev, ...p }));
   const yKey = addDays(selectedDate, -1);
@@ -377,6 +382,11 @@ const QUESTIONS = [
 ] as const;
 
 export function EndDayFlow({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return open ? <EndDayFlowInner onClose={onClose} /> : null;
+}
+
+function EndDayFlowInner({ onClose }: { onClose: () => void }) {
+  const open = true;
   const { data, selectedDate, todayKey, currentLog, updateDailyLog } = useCockpit();
   const patch = (p: Partial<DailyLog>) => updateDailyLog(selectedDate, (prev) => ({ ...prev, ...p }));
   const hasPriorities = PRIORITY_FIELDS.some((f) => currentLog[f.text].trim());
