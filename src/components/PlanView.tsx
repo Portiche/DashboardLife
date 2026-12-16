@@ -32,6 +32,8 @@ import {
 } from "@/lib/date";
 import { SUGGESTED_RULES } from "@/lib/defaults";
 import { CommitmentsCard, LetterCard, MissionCard } from "./CompassCards";
+import { BusinessPlanCard } from "./BusinessPlanCard";
+import { ProspectsCard } from "./ProspectsCard";
 import type { Anchors, ImpulseCategory, PhaseConfig, ProjectItem, ProjectStatus } from "@/types/cockpit";
 import {
   Badge,
@@ -52,6 +54,8 @@ export function PlanView() {
   return (
     <div className="space-y-5">
       <MissionCard />
+      <BusinessPlanCard />
+      <ProspectsCard />
       <CommitmentsCard />
       <LetterCard />
       <PhasesCard />

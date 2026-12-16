@@ -19,6 +19,7 @@ import type {
   ImpulseDecision,
   ImpulseStatus,
   ProjectItem,
+  Prospect,
   SyncStatus,
   WeeklyReview,
 } from "@/types/cockpit";
@@ -33,6 +34,7 @@ import { toLocalDateKey } from "@/lib/date";
 import {
   deleteImpulseRemote,
   deleteProjectRemote,
+  deleteProspectRemote,
   deleteTransactionRemote,
   fetchAllFromSupabase,
   loadLocalCockpitData,
@@ -41,6 +43,7 @@ import {
   upsertDailyLogRemote,
   upsertImpulseRemote,
   upsertProjectRemote,
+  upsertProspectRemote,
   upsertSettingsRemote,
   upsertTransactionRemote,
   upsertWeeklyReviewRemote,
@@ -85,6 +88,9 @@ type CockpitContextValue = {
     weekKey: string,
     patch: Partial<Omit<WeeklyReview, "week_key" | "updated_at">>
   ) => void;
+  addProspect: (prospect: Prospect) => void;
+  updateProspect: (id: string, updater: (prev: Prospect) => Prospect) => void;
+  deleteProspect: (id: string) => void;
   loadDemoData: () => Promise<void>;
   clearAllData: () => Promise<void>;
   exportJson: () => string;
@@ -113,6 +119,14 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
 
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const userRef = useRef<User | null>(null);
+  /**
+   * Écritures distantes pas encore terminées (clé → jeton de la dernière demande).
+   * Tant qu'il en reste, un événement Realtime ne doit pas remplacer l'état local
+   * par une version distante incomplète : on rafraîchit une fois tout envoyé.
+   */
+  const pendingWrites = useRef(new Map<string, number>());
+  const writeSeq = useRef(0);
+  const deferredRefresh = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     userRef.current = user;
@@ -149,7 +163,8 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
         remote.transactions.length > 0 ||
         Object.keys(remote.daily_logs).length > 0 ||
         remote.projects.length > 0 ||
-        remote.impulse_decisions.length > 0;
+        remote.impulse_decisions.length > 0 ||
+        remote.prospects.length > 0;
 
       if (!hasRemoteData) {
         const local = loadLocalCockpitData();
@@ -157,7 +172,8 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
           local.transactions.length > 0 ||
           Object.keys(local.daily_logs).length > 0 ||
           local.projects.length > 0 ||
-          local.impulse_decisions.length > 0;
+          local.impulse_decisions.length > 0 ||
+          local.prospects.length > 0;
         if (hasLocalData) {
           await pushAllToSupabase(uid, local);
           setData(local);
@@ -194,21 +210,30 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
 
       if (currentUser) {
         await syncFromRemote(currentUser.id);
+        const refresh = () => {
+          // Refresh remote quietly on cross-device edits
+          fetchAllFromSupabase(currentUser.id)
+            .then((fresh) => {
+              if (!mounted) return;
+              // Une écriture locale a démarré pendant la lecture : on attendra qu'elle soit envoyée.
+              if (pendingWrites.current.size > 0) {
+                deferredRefresh.current = refresh;
+                return;
+              }
+              setData(fresh);
+              setSyncStatus("synced");
+              setLastSyncedAt(new Date().toISOString());
+            })
+            .catch(() => {});
+        };
         channel = client
           .channel(`cockpit_rt_${currentUser.id}`)
           .on(
             "postgres_changes",
             { event: "*", schema: "public", filter: `user_id=eq.${currentUser.id}` },
             () => {
-              // Refresh remote quietly on cross-device edits
-              fetchAllFromSupabase(currentUser.id)
-                .then((fresh) => {
-                  if (!mounted) return;
-                  setData(fresh);
-                  setSyncStatus("synced");
-                  setLastSyncedAt(new Date().toISOString());
-                })
-                .catch(() => {});
+              if (pendingWrites.current.size > 0) deferredRefresh.current = refresh;
+              else refresh();
             }
           )
           .subscribe();
@@ -247,6 +272,8 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
       if (debounceTimers.current[key]) {
         clearTimeout(debounceTimers.current[key]);
       }
+      const token = ++writeSeq.current;
+      pendingWrites.current.set(key, token);
 
       const execute = async () => {
         setSyncStatus("syncing");
@@ -258,6 +285,13 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
         } catch (err) {
           setSyncStatus("error");
           setSyncError(err instanceof Error ? err.message : "Échec de sauvegarde");
+        } finally {
+          if (pendingWrites.current.get(key) === token) pendingWrites.current.delete(key);
+          if (pendingWrites.current.size === 0 && deferredRefresh.current) {
+            const refresh = deferredRefresh.current;
+            deferredRefresh.current = null;
+            refresh();
+          }
         }
       };
 
@@ -488,6 +522,37 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
     [runRemoteTask]
   );
 
+  const addProspect = useCallback(
+    (prospect: Prospect) => {
+      setData((prev) => ({ ...prev, prospects: [prospect, ...prev.prospects] }));
+      runRemoteTask(`prospect_${prospect.id}`, (uid) => upsertProspectRemote(uid, prospect));
+    },
+    [runRemoteTask]
+  );
+
+  const updateProspect = useCallback(
+    (id: string, updater: (prev: Prospect) => Prospect) => {
+      setData((prev) => {
+        const prospects = prev.prospects.map((p) => {
+          if (p.id !== id) return p;
+          const updated: Prospect = { ...updater(p), updated_at: new Date().toISOString() };
+          runRemoteTask(`prospect_${id}`, (uid) => upsertProspectRemote(uid, updated), 350);
+          return updated;
+        });
+        return { ...prev, prospects };
+      });
+    },
+    [runRemoteTask]
+  );
+
+  const deleteProspect = useCallback(
+    (id: string) => {
+      setData((prev) => ({ ...prev, prospects: prev.prospects.filter((p) => p.id !== id) }));
+      runRemoteTask(`prospect_${id}`, (uid) => deleteProspectRemote(uid, id));
+    },
+    [runRemoteTask]
+  );
+
   const loadDemoData = useCallback(async () => {
     const demo = generateDemoData();
     setData(demo);
@@ -609,6 +674,9 @@ export function CockpitProvider({ children }: { children: React.ReactNode }) {
     updateProject,
     deleteProject,
     updateWeeklyReview,
+    addProspect,
+    updateProspect,
+    deleteProspect,
     loadDemoData,
     clearAllData,
     exportJson,

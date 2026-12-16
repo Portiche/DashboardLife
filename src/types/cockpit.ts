@@ -222,6 +222,33 @@ export type WeeklyReview = {
   wins: string;
   lessons: string;
   rating: number | null; // 1-10
+  /** Bilan business : euros encaissés dans la semaine (null = pas saisi). */
+  cash_in: number | null;
+  /** Contacts envoyés (null = calculé depuis les prospects). */
+  contacts_sent: number | null;
+  /** Rendez-vous obtenus (null = calculé depuis les prospects). */
+  meetings_booked: number | null;
+  updated_at: string;
+};
+
+export type ProspectChannel = "reseau" | "terrain" | "linkedin" | "email";
+
+export type ProspectStatus = "a_contacter" | "contacte" | "relance" | "rdv" | "signe" | "perdu";
+
+/** Un prospect du mini-CRM (onglet Plan). */
+export type Prospect = {
+  id: string;
+  agency: string;
+  contact: string;
+  city: string;
+  channel: ProspectChannel;
+  status: ProspectStatus;
+  last_contact_date: string | null; // YYYY-MM-DD
+  next_followup: string | null; // YYYY-MM-DD
+  note: string;
+  /** Chaque changement de statut, daté : sert aux compteurs du jour et au bilan hebdo. */
+  history: Array<{ date: string; status: ProspectStatus }>;
+  created_at: string;
   updated_at: string;
 };
 
@@ -232,6 +259,7 @@ export type CockpitData = {
   daily_logs: Record<string, DailyLog>;
   projects: ProjectItem[];
   weekly_reviews: Record<string, WeeklyReview>;
+  prospects: Prospect[];
 };
 
 export type SyncStatus = "local" | "syncing" | "synced" | "error" | "auth_required";

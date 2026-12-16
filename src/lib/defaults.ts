@@ -17,6 +17,7 @@ import type {
 } from "@/types/cockpit";
 import { addDays, getIsoWeekKey, toLocalDateKey } from "./date";
 import { isTime } from "./reminders";
+import { normalizeProspects } from "./prospects";
 
 export function createDefaultSettings(referenceDateKey = "2026-01-01"): CockpitSettings {
   const today = referenceDateKey;
@@ -241,6 +242,9 @@ export function normalizeProject(raw: Partial<ProjectItem> & { id: string }): Pr
   };
 }
 
+/** Nombre facultatif : null si absent ou invalide. */
+const optNum = (v: unknown) => (v === undefined || v === null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+
 export function normalizeWeeklyReview(
   raw: Partial<WeeklyReview> & { week_key: string }
 ): WeeklyReview {
@@ -250,6 +254,9 @@ export function normalizeWeeklyReview(
     wins: raw.wins ?? "",
     lessons: raw.lessons ?? "",
     rating: raw.rating !== undefined && raw.rating !== null ? Number(raw.rating) : null,
+    cash_in: optNum(raw.cash_in),
+    contacts_sent: optNum(raw.contacts_sent),
+    meetings_booked: optNum(raw.meetings_booked),
     updated_at: raw.updated_at ?? new Date().toISOString(),
   };
 }
@@ -288,6 +295,7 @@ export function normalizeCockpitData(
     daily_logs,
     projects: Array.isArray(parsed.projects) ? parsed.projects.map(normalizeProject) : [],
     weekly_reviews,
+    prospects: normalizeProspects(parsed.prospects),
   };
 }
 
@@ -299,6 +307,7 @@ export function createEmptyCockpitData(referenceDateKey = "2026-01-01"): Cockpit
     daily_logs: {},
     projects: [],
     weekly_reviews: {},
+    prospects: [],
   };
 }
 
@@ -611,6 +620,9 @@ export function generateDemoData(): CockpitData {
       wins: "2 missions signées, 5/7 jours de sport.",
       lessons: "Quand je saute le bloc du matin, la journée part en vrille.",
       rating: 7,
+      cash_in: null,
+      contacts_sent: null,
+      meetings_booked: null,
       updated_at: now.toISOString(),
     },
   };
@@ -622,5 +634,6 @@ export function generateDemoData(): CockpitData {
     daily_logs,
     projects,
     weekly_reviews,
+    prospects: [],
   };
 }

@@ -37,12 +37,14 @@ import {
   type HeatmapDay,
 } from "@/lib/analytics";
 import { addDays, formatCurrencyEUR, formatFullDateFr, formatShortDateFr, getIsoWeekKey, parseDateKey } from "@/lib/date";
+import { countReached } from "@/lib/prospects";
 import {
   Badge,
   Card,
   cx,
   Delta,
   EmptyState,
+  Field,
   IconButton,
   inputClass,
   ProgressBar,
@@ -416,6 +418,12 @@ function WeeklyReviewCard() {
 
   const set = (patch: Parameters<typeof updateWeeklyReview>[1]) => updateWeeklyReview(weekKey, patch);
 
+  // Bilan business : contacts et rendez-vous de la semaine, d'après le CRM « Prospects ».
+  const crmContacts = countReached(data.prospects, "contacte", monday, sunday);
+  const crmMeetings = countReached(data.prospects, "rdv", monday, sunday);
+  const crmHint = (stored: number | null | undefined, crm: number) =>
+    stored === null || stored === undefined ? "depuis tes prospects" : stored !== crm ? `prospects : ${crm}` : undefined;
+
   return (
     <Card
       id="weekly"
@@ -451,6 +459,32 @@ function WeeklyReviewCard() {
         </div>
       )}
 
+      <div className="mt-5">
+        <p className="mb-2 text-xs font-medium text-ink">Bilan business</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <NumberField
+            label="Euros encaissés"
+            value={review?.cash_in ?? null}
+            onChange={(v) => set({ cash_in: v })}
+            placeholder="0"
+            suffix="€"
+          />
+          <NumberField
+            label="Contacts envoyés"
+            hint={crmHint(review?.contacts_sent, crmContacts)}
+            value={review?.contacts_sent ?? crmContacts}
+            onChange={(v) => set({ contacts_sent: v })}
+          />
+          <NumberField
+            label="Rendez-vous obtenus"
+            hint={crmHint(review?.meetings_booked, crmMeetings)}
+            value={review?.meetings_booked ?? crmMeetings}
+            onChange={(v) => set({ meetings_booked: v })}
+          />
+        </div>
+        <p className="mt-1.5 text-[11px] text-faint">Laisse un champ vide pour reprendre le chiffre de tes prospects.</p>
+      </div>
+
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <div>
@@ -484,6 +518,47 @@ function WeeklyReviewCard() {
         </div>
       </div>
     </Card>
+  );
+}
+
+/** Champ numérique : garde la saisie en cours, vide = null. */
+function NumberField({
+  label,
+  hint,
+  value,
+  onChange,
+  placeholder,
+  suffix,
+}: {
+  label: string;
+  hint?: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+  placeholder?: string;
+  suffix?: string;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <Field label={label} hint={hint}>
+      <div className="relative">
+        <input
+          type="number"
+          inputMode="decimal"
+          min={0}
+          value={text ?? (value === null ? "" : String(value))}
+          placeholder={placeholder}
+          onFocus={() => setText(value === null ? "" : String(value))}
+          onBlur={() => setText(null)}
+          onChange={(e) => {
+            setText(e.target.value);
+            const n = Number(e.target.value);
+            onChange(e.target.value === "" || !Number.isFinite(n) ? null : Math.max(0, n));
+          }}
+          className={cx(inputClass, "tabular-nums", suffix && "pr-8")}
+        />
+        {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-faint">{suffix}</span>}
+      </div>
+    </Field>
   );
 }
 

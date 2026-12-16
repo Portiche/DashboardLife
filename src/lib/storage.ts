@@ -5,6 +5,7 @@ import type {
   FinanceTransaction,
   ImpulseDecision,
   ProjectItem,
+  Prospect,
   WeeklyReview,
 } from "@/types/cockpit";
 import {
@@ -18,6 +19,7 @@ import {
   normalizeWeeklyReview,
 } from "./defaults";
 import { toLocalDateKey } from "./date";
+import { normalizeProspects } from "./prospects";
 import { getSupabaseClient } from "./supabase";
 
 const LOCAL_STORAGE_KEY = "life_cockpit_data_v1";
@@ -71,6 +73,24 @@ function strip<T extends Record<string, unknown>>(table: string, row: T): T {
   return copy;
 }
 
+/** Table absente (migration pas encore appliquée) : PostgREST PGRST205 ou Postgres 42P01. */
+function isMissingTable(err: { code?: string; message?: string } | null): boolean {
+  if (!err) return false;
+  return err.code === "PGRST205" || err.code === "42P01" || /could not find the table|relation .* does not exist/i.test(err.message ?? "");
+}
+
+const PROSPECTS_MIGRATION_HINT =
+  "Table « prospects » absente côté Supabase : applique supabase/migrations/006_prospects.sql. Tes prospects restent enregistrés sur cet appareil.";
+
+async function writeProspects(rows: Record<string, unknown>[], mode: "upsert" | "insert") {
+  try {
+    await writeRows("prospects", rows, mode);
+  } catch (err) {
+    if (isMissingTable(err as { code?: string; message?: string })) throw new Error(PROSPECTS_MIGRATION_HINT);
+    throw err;
+  }
+}
+
 export function isLegacySchemaDetected(): boolean {
   return Object.values(missingColumns).some((s) => s.size > 0);
 }
@@ -117,7 +137,7 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
   const client = getSupabaseClient();
   if (!client) throw new Error("Supabase non configuré");
 
-  const [settingsRes, impulseRes, txRes, logsRes, projectsRes, weeklyRes] =
+  const [settingsRes, impulseRes, txRes, logsRes, projectsRes, weeklyRes, prospectsRes] =
     await Promise.all([
       client.from("cockpit_settings").select("*").eq("user_id", userId).maybeSingle(),
       client
@@ -141,6 +161,11 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
         .eq("user_id", userId)
         .order("created_at", { ascending: true }),
       client.from("weekly_reviews").select("*").eq("user_id", userId),
+      client
+        .from("prospects")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
     ]);
 
   const firstError =
@@ -149,7 +174,9 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
     txRes.error ||
     logsRes.error ||
     projectsRes.error ||
-    weeklyRes.error;
+    weeklyRes.error ||
+    // Sans la migration 006, on garde le reste de la synchro.
+    (isMissingTable(prospectsRes.error) ? null : prospectsRes.error);
   if (firstError) throw firstError;
 
   const base = createEmptyCockpitData(toLocalDateKey());
@@ -215,7 +242,9 @@ export async function fetchAllFromSupabase(userId: string): Promise<CockpitData>
     weekly_reviews[r.week_key] = normalizeWeeklyReview(r);
   }
 
-  return { settings, impulse_decisions, transactions, daily_logs, projects, weekly_reviews };
+  const prospects: Prospect[] = normalizeProspects(prospectsRes.error ? [] : prospectsRes.data ?? []);
+
+  return { settings, impulse_decisions, transactions, daily_logs, projects, weekly_reviews, prospects };
 }
 
 export async function pushAllToSupabase(userId: string, data: CockpitData): Promise<void> {
@@ -229,6 +258,7 @@ export async function pushAllToSupabase(userId: string, data: CockpitData): Prom
     client.from("daily_logs").delete().eq("user_id", userId),
     client.from("projects").delete().eq("user_id", userId),
     client.from("weekly_reviews").delete().eq("user_id", userId),
+    client.from("prospects").delete().eq("user_id", userId),
   ]);
 
   await writeRows("cockpit_settings", [settingsRow(userId, data.settings)], "upsert");
@@ -261,6 +291,15 @@ export async function pushAllToSupabase(userId: string, data: CockpitData): Prom
     })),
     "insert"
   );
+  try {
+    await writeProspects(
+      data.prospects.map((p) => ({ ...p, user_id: userId })),
+      "insert"
+    );
+  } catch (err) {
+    // Migration 006 pas encore appliquée : le reste du jeu de données est bien envoyé.
+    if (!(err instanceof Error && err.message === PROSPECTS_MIGRATION_HINT)) throw err;
+  }
 }
 
 export async function upsertSettingsRemote(userId: string, settings: CockpitSettings) {
@@ -291,6 +330,10 @@ export async function upsertWeeklyReviewRemote(userId: string, review: WeeklyRev
   );
 }
 
+export async function upsertProspectRemote(userId: string, prospect: Prospect) {
+  await writeProspects([{ ...prospect, user_id: userId }], "upsert");
+}
+
 async function deleteRow(table: string, userId: string, id: string) {
   const client = getSupabaseClient();
   if (!client) return;
@@ -304,3 +347,5 @@ export const deleteTransactionRemote = (userId: string, id: string) =>
   deleteRow("finance_transactions", userId, id);
 export const deleteProjectRemote = (userId: string, id: string) =>
   deleteRow("projects", userId, id);
+export const deleteProspectRemote = (userId: string, id: string) =>
+  deleteRow("prospects", userId, id);
